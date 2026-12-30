@@ -60,7 +60,12 @@ jobs:
             for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (/^iPhone/.test(c.name)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
             const W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);')
           echo "SIM=$SIM" >> "$GITHUB_ENV"
+      - name: Google paketlerini indir
+        working-directory: uygulama/ios/App
+        # ağ bir an koparsa iş düşmesin: üç kez denenir
+        run: for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App -derivedDataPath "$RUNNER_TEMP/dd" -onlyUsePackageVersionsFromResolvedFile && exit 0; rm -rf ~/Library/Caches/org.swift.swiftpm; sleep 15; done; exit 1
       - name: Derle
+        id: derle
         working-directory: uygulama/ios/App
         # "-" yerel imzadır, hesap istemez; Anahtar Zinciri simülatörde ancak imzalı uygulamada çalışır
         run: |
@@ -74,7 +79,7 @@ jobs:
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
           # yeni açılan simülatör dakikalarca arka işlerini yapar; o sırada başlayan denemeler zaman aşımına uğruyor
-          for i in $(seq 60); do Y=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "yük $Y"; [ "$Y" -lt 6 ] && [ "$i" -gt 3 ] && break; sleep 10; done
+          for i in $(seq 110); do Y=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "yük $Y"; [ "$Y" -lt 15 ] && [ "$i" -gt 3 ] && break; sleep 10; done
           (xcrun simctl spawn "$SIM" log stream --level debug --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/uygulama.txt" 2>&1 &)
       - name: Paket sürümleri kilitteki gibi mi
         run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
@@ -82,20 +87,20 @@ jobs:
         if: matrix.bolum == 'oyun'
         run: uygulama/ios/dene.sh oyun -only-testing:AppUITests/ShootlaUITests/testAcilir -only-testing:AppUITests/ShootlaUITests/testYatay -only-testing:AppUITests/ShootlaUITests/testKayitDurur
       - name: Uygulamayı sil, yeniden kur, kayıt dönsün
-        if: matrix.bolum == 'oyun' && !cancelled()
+        if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
         run: |
           xcrun simctl uninstall "$SIM" "$(node -p 'require("./uygulama/ayar.json").kimlik')"
           uygulama/ios/dene.sh silip-kur -only-testing:AppUITests/ShootlaUITests/testSilipKurunca
       - name: Ayarlar, elmas, dükkan sayfaları
-        if: matrix.bolum == 'oyun' && !cancelled()
+        if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
         run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar
       - name: Köprü, yedek, satın alma (uygulamanın içinden)
         if: matrix.bolum == 'magaza'
         run: |
           uygulama/ios/dene.sh icten -only-testing:AppTests && exit 0
-          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "storekitd"' | grep -iE 'error|fail|storekit' | cut -c1-260 | tail -40; exit 1
+          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "storekitd"' | grep -iE 'error|fail' | grep -v apsd | cut -c1-260 | tail -40; exit 1
       - name: Mağaza penceresi
-        if: matrix.bolum == 'magaza' && !cancelled()
+        if: matrix.bolum == 'magaza' && !cancelled() && steps.derle.outcome == 'success'
         run: uygulama/ios/dene.sh pencere -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi
       - name: Deneme reklamı
         if: matrix.bolum == 'reklam'
@@ -132,6 +137,10 @@ jobs:
       - name: Oyunu paketle, projeye koy
         working-directory: uygulama
         run: npm ci --no-audit --no-fund && npx cap telemetry off && npm run esitle
+      - name: Google paketlerini indir
+        working-directory: uygulama/ios/App
+        # ağ bir an koparsa iş düşmesin: üç kez denenir
+        run: for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App -derivedDataPath "$RUNNER_TEMP/dd" -onlyUsePackageVersionsFromResolvedFile && exit 0; rm -rf ~/Library/Caches/org.swift.swiftpm; sleep 15; done; exit 1
       - name: Arşivle (imzasız, Release, gerçek telefon)
         working-directory: uygulama/ios/App
         run: |

@@ -121,8 +121,13 @@ final class ShootlaUITests: XCTestCase {
     private func elmasSayfasi() {
         let c = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Elmasların")).firstMatch
         XCTAssertTrue(c.waitForExistence(timeout: 10), "Elmas sayacı bulunamadı")
-        c.tap()
-        XCTAssertTrue(dugme("Satın almaları geri yükle").waitForExistence(timeout: 10), "Elmas sayfası açılmadı")
+        let sayfa = dugme("Satın almaları geri yükle")
+        for _ in 0..<3 where !sayfa.exists {
+            c.tap()
+            if sayfa.waitForExistence(timeout: 20) { break }
+        }
+        if !sayfa.exists { resim("elmas-sayfasi-yok") }
+        XCTAssertTrue(sayfa.exists, "Elmas sayfası açılmadı")
     }
 
     func testSayfalar() throws {
@@ -165,9 +170,9 @@ final class ShootlaUITests: XCTestCase {
 
     func testMagazaPenceresi() throws {
         let m = try SKTestSession(configurationFileNamed: "Shootla")
-        m.resetToDefaultState()
-        m.clearTransactions()
+        m.resetToDefaultState()       // işlemler silinmez: numaralar baştan başlarsa oyun onları "zaten verilmiş" sayar
         m.disableDialogs = false
+        let ilk = m.allTransactions().count
         app.launch()
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
         elmasSayfasi()
@@ -186,7 +191,7 @@ final class ShootlaUITests: XCTestCase {
         let vazgecildi = yazi("vazgeçtin").waitForExistence(timeout: 20)
         resim("12b-vazgecildi")
         XCTAssertTrue(vazgecildi, "Vazgeçildiği yazılmadı")
-        XCTAssertEqual(m.allTransactions().count, 0)
+        XCTAssertEqual(m.allTransactions().count, ilk)
 
         fiyat.tap()
         let al = bul(["Purchase", "Buy", "Subscribe", "Satın Al", "Confirm"], [sistem], sn: 20)
@@ -207,10 +212,12 @@ final class ShootlaUITests: XCTestCase {
     func testReklam() throws {
         // önce AppTests test7BirMacBitti koşar: izinler ancak ilk maçtan sonra sorulur
         app.launch()
-        sleep(30)
+        let onayAdlari = ["Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"]
+        _ = bul(onayAdlari, [app], sn: 120)
+        sleep(3)
         resim("13c-onay-formu")
         dokum("onay-formu", app)
-        let onay = bul(["Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"], [app], sn: 20)
+        let onay = bul(onayAdlari, [app], sn: 4)
         yaz("onay formu: \(onay?.label ?? "çıkmadı")")
         onay?.tap()
         sleep(6)
