@@ -1,0 +1,9 @@
+name: mac-dene
+on: {push: {branches: [bulut-deneme]}}
+permissions: {contents: read}
+jobs:
+  dene:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - run: xcodebuild -version; xcrun simctl list devices available | head -30; swift --version; node -v; ls /Applications | grep Xcode
