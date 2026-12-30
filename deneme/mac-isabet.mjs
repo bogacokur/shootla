@@ -1,0 +1,4 @@
+// satır: hücum, sütun: savunma. savunmalı turlarda isabet yüzdesi / hücum başına şut
+import {sayim} from './ortak.mjs'; import {createKural, KIT} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js';
+const ids = Object.keys(KIT), N = +process.argv[2] || 20, SV = [.35, .6, .85]; console.log(' '.repeat(9) + ids.map(i => i.padStart(9)).join(''));
+for (const a of ids) { let o = a.padEnd(9); for (const b of ids) { const c = sayim(); for (const sv of SV) for (let q = 0; q < N; q++) { const m = createKural({tohum: q * 9 + 5, ilk: q & 1, kit: [a, b], olay: c.olay}); c.m = m; const B = beceri(sv), x = createRakip(m, 0, B, q * 2), y = createRakip(m, 1, B, q * 2 + 1); while (m.s.faz != 'bitti') { x.dusun(); y.dusun(); m.adim(); } } o += `${(c.i[0] / c.d[0] * 100).toFixed(0)}/${(c.d[0] / N / 9).toFixed(1)}`.padStart(9); } console.log(o); }

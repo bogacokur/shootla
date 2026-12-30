@@ -1,0 +1,8 @@
+// ac(sorgu, {w, h, touch, init, kapali, dil}): dil telefonun dili (varsayılan Türkçe; bütün denemeler Türkçe koşar, DIL=en-US ile başka dilde de denenir).
+// oyunu açar. kapali: true ise DENEME bayrağı kapalıymış gibi sunar
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const D=process.env.OYUN||path.join(__dirname,'..'),MT={'.css':'text/css','.html':'text/html','.js':'text/javascript','.woff2':'font/woff2'};
+exports.ac=async(q='',{w=480,h=270,touch=false,init,kapali=false,dil=process.env.DIL||'tr-TR'}={})=>{const s=http.createServer((r,o)=>{const f=path.join(D,decodeURI(r.url.split('?')[0]));fs.readFile(f,(e,d)=>{o.writeHead(e?404:200,{'content-type':MT[path.extname(f)]||'text/plain'});if(kapali&&/kayit\.js$/.test(f)&&!/-kayit/.test(f)&&d)d=String(d).replace('DENEME = true','DENEME = false');o.end(d||'')})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const c=await b.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch,locale:dil});const p=await c.newPage();if(init)await p.addInitScript(init);const err={};
+const y=m=>{const k=m.slice(0,500);if(!err[k])console.log('KONSOL',k);err[k]=(err[k]||0)+1};p.on('pageerror',e=>y('HATA '+e.stack));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|404/i.test(m.text())&&y(m.type()+' '+m.text()));
+const t0=Date.now();await p.goto(`http://localhost:${s.address().port}/index.html?${q}`);await p.waitForFunction('window.oyun',null,{timeout:90000});console.log('yukleme ms',Date.now()-t0);return {p,b,c,s,err,kapat:async()=>{await b.close();s.close()}}};

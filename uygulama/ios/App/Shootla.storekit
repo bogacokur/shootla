@@ -1,0 +1,105 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "5B00714A",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.00",
+      "familyShareable": false,
+      "internalID": "A0000001",
+      "localizations": [
+        {
+          "description": "DENEME FİYATI",
+          "displayName": "100 elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "TEST PRICE",
+          "displayName": "100 gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "elmas.kucuk",
+      "referenceName": "elmas.kucuk",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.00",
+      "familyShareable": false,
+      "internalID": "A0000002",
+      "localizations": [
+        {
+          "description": "DENEME FİYATI",
+          "displayName": "300 elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "TEST PRICE",
+          "displayName": "300 gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "elmas.orta",
+      "referenceName": "elmas.orta",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3.00",
+      "familyShareable": false,
+      "internalID": "A0000003",
+      "localizations": [
+        {
+          "description": "DENEME FİYATI",
+          "displayName": "800 elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "TEST PRICE",
+          "displayName": "800 gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "elmas.buyuk",
+      "referenceName": "elmas.buyuk",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.00",
+      "familyShareable": false,
+      "internalID": "A0000004",
+      "localizations": [
+        {
+          "description": "DENEME FİYATI",
+          "displayName": "Reklamları kaldır",
+          "locale": "tr"
+        },
+        {
+          "description": "TEST PRICE",
+          "displayName": "Remove ads",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "reklamsiz",
+      "referenceName": "reklamsiz",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_storefront": "TUR"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

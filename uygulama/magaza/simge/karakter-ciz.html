@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><style>@font-face{font-family:Titan;src:url(/titan.woff2) format('woff2')}</style><body>
+<script type="module">
+/* Oyundaki karakterin saydam zeminde yakın çekimi. window.cek({id, px, mx, my, boy, yon, don, ifade, top:[x,y,z,r] | null, tut}) -> png adresi.
+   mx, my: kadrajın ortası (karakterin kafasına göre), boy: kadraja sığan yükseklik (oyun birimi) */
+import {T, toon, outline} from '/toon.js';
+import {createKarakter} from '/karakter.js';
+await document.fonts.load('40px Titan', '7');
+window.cek = ({id = 'yedi', px = 1024, mx = 0, my = 0, boy = 2, yon = 1, don = 0, ifade = 'mutlu', vitrin = 0, cekis = 0, kolsuz = false}) => {
+  const c = document.createElement('canvas'), R = new T.WebGLRenderer({canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true}); R.setSize(px, px); R.setClearColor(0, 0); R.shadowMap.enabled = true;
+  const s = new T.Scene(); s.add(new T.HemisphereLight(0xffd9c4, 0x6a3f7e, 1.35)); const g = new T.DirectionalLight(0xfff0d4, 2.5); g.position.set(-5, 13, 12); g.castShadow = true; g.shadow.normalBias = .04; g.shadow.mapSize.set(2048, 2048); Object.assign(g.shadow.camera, {left: -3, right: 3, top: 4, bottom: -1}); s.add(g);
+  const k = createKarakter(id, s); k.yon = yon; k.donus = don; k.vitrin = vitrin; k.ifade = ifade; k.com = .06; k.tut(cekis, vitrin ? 0 : 1, 0); for (let i = 0; i < 40; i++) k.canlan(0); k.kur(.1); s.updateMatrixWorld(true);
+  if (kolsuz) for (const a in k.kemik) if (/^(ust|on|el|kol|dir)|^(us|al|pa|av)[LR]$/.test(a)) k.kemik[a].scale.setScalar(.001);
+  const b = new T.Vector3(); k.kemik.bas.getWorldPosition(b); const uz = 17, x = b.x + mx, y = b.y + my, K = new T.PerspectiveCamera(2 * Math.atan(boy / 2 / uz) * 180 / Math.PI, 1, 1, 60); K.position.set(x, y + .5, uz); K.lookAt(x, y, 0);
+  R.render(s, K); const u = c.toDataURL('image/png'); R.dispose(); R.forceContextLoss(); return u;
+};
+window.hazir = true;
+</script></body></html>

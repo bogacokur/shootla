@@ -1,0 +1,3 @@
+// Feyk çok mu güçlü: eşit iki akıl, biri çok feykçi, biri hiç; ikisi de olağan rakibe karşı. node mac-feyk.mjs [maç=300]
+import {createKural} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js'; const N = +process.argv[2] || 300;
+for (const [ad, f] of [['çok feyk', 1.4], ['olağan', null], ['hiç', 0]]) console.log(ad, [.3, .6, .9].map(sv => { let w = 0; for (let q = 0; q < N; q++) { const m = createKural({tohum: q * 31 + 5, ilk: q & 1}), b = beceri(sv), x = createRakip(m, 0, f == null ? b : {...b, feyk: f}, q * 2 + 1), y = createRakip(m, 1, b, q * 2 + 2); while (m.s.faz != 'bitti') { x.dusun(); y.dusun(); m.adim(); } w += m.s.kazanan == 0 ? 1 : m.s.kazanan < 0 ? .5 : 0; } return (w / N * 100).toFixed(0) + '%'; }).join(' '));

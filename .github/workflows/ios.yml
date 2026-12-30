@@ -1,0 +1,155 @@
+# Bulut Mac. Açıklaması: uygulama/BULUT.md
+#   dene    her değişiklikte: oyunu paketler, simülatörde derler, açar, ekran görüntüsü alır. İmza ve hesap gerekmez
+#   magaza  yalnız elle (Actions > iOS > Run workflow > magaza): imzalar, App Store Connect'e yükler. Gizli bilgiler depo ayarlarındaki Secrets'tan gelir
+name: iOS
+on:
+  push:
+    paths: ['*.js', '*.css', 'index.html', 'uygulama/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['*.js', '*.css', 'index.html', 'uygulama/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+    inputs:
+      is:
+        description: Ne yapılsın
+        type: choice
+        options: [dene, magaza]
+        default: dene
+      deneme_reklam:
+        description: 'magaza: Google deneme reklamlarıyla da yükle (yalnız TestFlight için)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}-${{ inputs.is || 'dene' }}
+  cancel-in-progress: ${{ inputs.is != 'magaza' }}
+defaults:
+  run:
+    shell: bash
+env:
+  CAPACITOR_TELEMETRY: '0'
+
+jobs:
+  dene:
+    if: inputs.is != 'magaza'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Oyunu paketle, projeye koy
+        working-directory: uygulama
+        run: npm ci --no-audit --no-fund && npx cap telemetry off && npm run esitle
+      - name: Simülatör seç
+        run: |
+          xcodebuild -version
+          SIM=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices, L = [];
+            for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (/^iPhone/.test(c.name)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
+            L.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error(L[0].join(" ")); console.log(L[0][2]);')
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+      - name: Derle
+        working-directory: uygulama/ios/App
+        # "-" yerel imzadır, hesap istemez; Anahtar Zinciri simülatörde ancak imzalı uygulamada çalışır
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination "id=$SIM" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= | xcbeautify --renderer github-actions
+      - name: Paket sürümleri kilitteki gibi mi
+        run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
+      - name: Aç, oyna, kapat, aç
+        working-directory: uygulama/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -parallel-testing-enabled NO -skip-testing:AppUITests/ShootlaUITests/testSilipKurunca -resultBundlePath "$RUNNER_TEMP/deneme.xcresult" | xcbeautify --renderer github-actions
+      - name: Uygulamayı sil, yeniden kur, kayıt dönsün
+        working-directory: uygulama/ios/App
+        run: |
+          set -o pipefail
+          KIMLIK=$(node -p 'require("../../ayar.json").kimlik')
+          xcrun simctl uninstall "$SIM" "$KIMLIK"
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -parallel-testing-enabled NO -only-testing:AppUITests/ShootlaUITests/testSilipKurunca -resultBundlePath "$RUNNER_TEMP/silip-kur.xcresult" | xcbeautify --renderer github-actions
+      - name: Ekran görüntülerini çıkar
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/resim"
+          for r in deneme silip-kur; do
+            if [ -d "$RUNNER_TEMP/$r.xcresult" ]; then xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$r.xcresult" --output-path "$RUNNER_TEMP/resim/$r" || true; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulator
+          path: |
+            ${{ runner.temp }}/resim
+            ${{ runner.temp }}/*.xcresult
+          retention-days: 14
+
+  magaza:
+    if: github.event_name == 'workflow_dispatch' && inputs.is == 'magaza'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TAKIM: ${{ secrets.APPLE_TEAM_ID }}
+      ANAHTAR_NO: ${{ secrets.ASC_KEY_ID }}
+      YAYINCI: ${{ secrets.ASC_ISSUER_ID }}
+      DENEME_REKLAM: ${{ inputs.deneme_reklam }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Gizli bilgiler tamam mı
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for a in TAKIM ANAHTAR_NO YAYINCI P8; do if [ -z "${!a}" ]; then echo "::error::$a boş. uygulama/BULUT.md dosyasındaki gizli bilgi adımına bak"; exit 1; fi; done
+      - name: Oyunu paketle, projeye koy
+        working-directory: uygulama
+        run: |
+          npm ci --no-audit --no-fund && npx cap telemetry off
+          if [ "$DENEME_REKLAM" = true ]; then EK=; else EK=--yayin; fi
+          node paket.js $EK && node ios-ayar.js && npx cap sync ios && node ios-ayar.js --denetle $EK
+      - name: Anahtarı geçici klasöre koy
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/anahtar.p8"
+      - name: İmzala ve arşivle
+        working-directory: uygulama/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Shootla.xcarchive" -onlyUsePackageVersionsFromResolvedFile -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/anahtar.p8" -authenticationKeyID "$ANAHTAR_NO" -authenticationKeyIssuerID "$YAYINCI" \
+            DEVELOPMENT_TEAM="$TAKIM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" | xcbeautify --renderer github-actions
+      - name: App Store Connect'e yükle
+        run: |
+          cat > "$RUNNER_TEMP/yukle.plist" <<XML
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TAKIM</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          XML
+          plutil -lint "$RUNNER_TEMP/yukle.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Shootla.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/yukle.plist" -exportPath "$RUNNER_TEMP/cikis" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/anahtar.p8" -authenticationKeyID "$ANAHTAR_NO" -authenticationKeyIssuerID "$YAYINCI"
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/anahtar.p8"

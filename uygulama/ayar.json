@@ -1,0 +1,29 @@
+{
+  "_": "Uygulamanin butun ayarlari. Gizli bilgi YAZILMAZ: depo herkese acik. Degistirince: npm run esitle",
+  "kimlik": "com.bogacokur.shootla",
+  "ad": "Shootla",
+  "surum": "1.0.0",
+  "yapi": 1,
+  "meydan": "https://bogacokur.github.io/shootla/",
+  "gizlilik": "",
+  "destek": "",
+  "urun": {
+    "elmas.kucuk": "elmas.kucuk",
+    "elmas.orta": "elmas.orta",
+    "elmas.buyuk": "elmas.buyuk",
+    "reklamsiz": "reklamsiz"
+  },
+  "reklam": {
+    "_": "Bunlar Google'in herkese acik TEST kimlikleri. Magazaya giden surumde kendi AdMob kimliklerin yazilir",
+    "ios": {
+      "uygulama": "ca-app-pub-3940256099942544~1458002511",
+      "gecis": "ca-app-pub-3940256099942544/4411468910",
+      "odullu": "ca-app-pub-3940256099942544/1712485313"
+    },
+    "android": {
+      "uygulama": "ca-app-pub-3940256099942544~3347511713",
+      "gecis": "ca-app-pub-3940256099942544/1033173712",
+      "odullu": "ca-app-pub-3940256099942544/5224354917"
+    }
+  }
+}

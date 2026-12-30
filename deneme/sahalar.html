@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Sahalar</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;font:15px sans-serif;background:#111}canvas{position:fixed;inset:0;width:100%;height:100%}
+#d{position:fixed;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}button{min-height:44px;padding:0 14px;border:3px solid #1b0f2b;border-radius:12px;background:#fff3dc;font:inherit}
+#s{position:fixed;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:8px;color:#1b0f2b}#s span{width:30px;height:30px;padding:5px;background:#fff3dc;border-radius:50%}</style></head><body>
+<canvas id="c"></canvas><div id="s"></div><div id="d"></div>
+<script type="module">
+// Sahaları, ödülleri ve simgeleri tek başına gösterir. ?s=plaj ile açılır, ?bos=1 düğmesiz.
+import {T, toon, outline} from '../toon.js'; import {SAHALAR, createSaha, sahaHazirla, createOdul, SIMGE} from '../saha.js';
+const q = new URLSearchParams(location.search), R = new T.WebGLRenderer({canvas: c, antialias: true}); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.info.autoReset = false;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 1, 120), ctx = {scene, R, cam}; let saha, boy = 9;
+function boyut() { const w = innerWidth, h = innerHeight, a = w / h, yari = Math.min(8, Math.max(3.95, a * 4.75)); boy = yari * 2 / a; const taban = a < 1 ? boy * .13 : .95, uz = boy / 2 / Math.tan(cam.fov * Math.PI / 360), y = boy / 2 - taban; R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setSize(w, h, false); cam.aspect = a; cam.position.set(0, y + 1.1, uz); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); }
+boyut(); addEventListener('resize', boyut);
+const odul = ['yildiz', 'saat', 'ikiKat'].map((t, i) => { const o = createOdul(t); o.g.position.set(-1.6 + i * 1.6, 5.2, 0); scene.add(o.g); return o; });
+const sec = id => { const t0 = performance.now(), p0 = new Set(R.info.programs?.map(p => p.cacheKey)); saha?.dispose(); saha = createSaha(id, ctx); const kur = performance.now() - t0; ciz(0); return {id, kurMs: Math.round(kur), ilkKareMs: Math.round(performance.now() - t0 - kur), yeniTur: R.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + ':' + p.cacheKey.replace(/\s+/g, ' ').slice(-90)), doku: R.info.memory.textures, geo: R.info.memory.geometries}; };
+function ciz(dt) { saha.her(dt); for (const o of odul) o.her(dt); R.info.reset(); R.render(scene, cam); }
+/** Yalnız sahanın çizim yükü: gölge geçişi ayrı */
+const say = () => { for (const o of odul) o.g.visible = false; R.info.reset(); R.render(scene, cam); const a = {...R.info.render}; R.shadowMap.enabled = true; ctx.isik.gunes.castShadow = false; R.info.reset(); R.render(scene, cam); const b = {...R.info.render}; ctx.isik.gunes.castShadow = true; for (const o of odul) o.g.visible = true; return {cagri: b.calls, ucgen: b.triangles, golgeCagri: a.calls - b.calls, golgeUcgen: a.triangles - b.triangles}; };
+sahaHazirla(ctx); const ilk = sec(q.get('s') || 'sokak');
+if (!q.get('bos')) { for (const s of SAHALAR) { const b = document.createElement('button'); b.textContent = s.ad; b.title = s.yazi; b.onclick = () => sec(s.id); d.append(b); } s.innerHTML = Object.entries(SIMGE).map(([k, v]) => `<span title="${k}">${v}</span>`).join(''); }
+window.deneme = {sec, say, ciz, ilk, SAHALAR, R, ctx, odul, get saha() { return saha; }, dur: false};
+let son = 0; requestAnimationFrame(function f(t) { requestAnimationFrame(f); if (!deneme.dur) ciz(Math.min(.1, (t - son) / 1000)); son = t; });
+</script></body></html>

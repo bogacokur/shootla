@@ -1,0 +1,5 @@
+// fiziksel pencere: savunmacı, şutörün sıçramasından d saniye sonra zıplarsa kaç şut bloklanır (uzaklığa ve yaya göre)
+import {sayim} from './ortak.mjs'; import {createKural, KURAL} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js';
+const ORTA = {dik: .4, feyk: 0, atla: 0, tahmin: 0, ara: 1.5, sabir: .5};
+for (const ara of [1.05, 1.5, 1.9, 2.3]) for (const dik of [0, 1]) { let o = `ara ${ara} dik ${dik}: `; for (const d of [0, .1, .2, .3, .35, .4, .45, .5]) { const c = sayim(); for (let i = 0; i < 16; i++) { const m = createKural({tohum: i + 1, olay: c.olay}); c.m = m; const a = createRakip(m, 0, beceri(.6, {...ORTA, dik}), i), z = createRakip(m, 1, beceri(.6, {...ORTA}), i + 50); let bek = -1, el = 0;
+  while (m.s.faz != 'bitti') { a.dusun(); const s = m.s; if (s.hucum == 1) z.dusun(); else { if (s.t % 40 == 0) m.girdi({t: s.t, player: 1, type: 'move', x: ara}); const p = s.o[0]; if (p.kalkis == KURAL.kalkis - 1) bek = d * 120 | 0; if (bek >= 0 && bek-- == 0) m.girdi({t: s.t, player: 1, type: 'jump'}); } m.adim(); } } o += `${d}:${(c.b[1] / c.d[0] * 100).toFixed(0)} `; } console.log(o); }

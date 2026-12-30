@@ -1,0 +1,8 @@
+// Bütün kitleri birlikte dengeler: her kit, bütün rakiplere karşı ortalama kadar atsın ve yesin. Öneri basar.
+import {createKural, KIT} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js';
+const N = +process.argv[2] || 24, TUR = +process.argv[3] || 8, SV = [.35, .6, .85], ids = Object.keys(KIT), k = Object.fromEntries(ids.map(i => [i, {...KIT[i]}])); let ek = 0;
+for (let a = 0; a < TUR; a++) { const F = {}, A = {}, W = {}; for (const i of ids) F[i] = A[i] = W[i] = 0; let en = 0, enA = '', T = 0;
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { let w = 0; for (const sv of SV) for (let q = 0; q < N; q++) { const m = createKural({tohum: ++ek, ilk: q & 1, kit: [ids[i], ids[j]], kitler: k}), b = beceri(sv), x = createRakip(m, 0, b, ek * 2), y = createRakip(m, 1, b, ek * 2 + 1); while (m.s.faz != 'bitti') { x.dusun(); y.dusun(); m.adim(); } const [p, r] = m.s.o.map(o => o.puan); F[ids[i]] += p; A[ids[i]] += r; F[ids[j]] += r; A[ids[j]] += p; w += m.s.kazanan == 0 ? 1 : m.s.kazanan < 0 ? .5 : 0; } w /= N * 3; W[ids[i]] += w / 7; W[ids[j]] += (1 - w) / 7; if (Math.abs(w - .5) > en) { en = Math.abs(w - .5); enA = ids[i] + '-' + ids[j] + ' ' + w.toFixed(2); } }
+  const n = N * 3 * 7; for (const i of ids) T += F[i] / n / ids.length; const c = 1 / (1 + a * .35);
+  console.log(a, 'ort', T.toFixed(1), 'en uzak', enA, ids.map(i => `${i} ${(W[i] * 100).toFixed(0)}(${k[i].kalk.toFixed(2)},${k[i].zipGec.toFixed(3)})`).join(' '));
+  for (const i of ids) { k[i].kalk = Math.min(1.5, Math.max(.6, k[i].kalk + (F[i] / n - T) * .035 * c)); k[i].zipGec = Math.min(.3, Math.max(0, k[i].zipGec - (A[i] / n - T) * .009 * c)); } }

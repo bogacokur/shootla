@@ -1,0 +1,6 @@
+// node deneme/seken-mac.mjs [maç] : karşılaşmada çemberin içinden geçtiği halde sayılmayan top var mı
+import {createKural, KIT} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js';
+const N = +process.argv[2] || 150, K = Object.keys(KIT); let sut = 0, seken = 0, sGiren = 0, gecti = 0; const ne = {};
+for (let q = 0; q < N; q++) { const m = createKural({tohum: q * 7919 + 3, ilk: q & 1, kit: [K[q % K.length], K[(q * 3 + 1) % K.length]], olay: (a, t) => { if (a == 'at') { sut++; t.once_ = null; t.gor_ = 0; } if (a == 'sayi' && (t.degdi || t.pano)) sGiren++; }}), x = createRakip(m, 0, beceri(.2), q + 1), y = createRakip(m, 1, beceri(.2), q + 2);
+  while (m.s.faz != 'bitti') { x.dusun(); y.dusun(); m.adim(); for (const t of m.s.top) if (t.c) { const r = t.y - m.s.pota.y; if ((t.degdi || t.pano) && !t.say_) { t.say_ = 1; seken++; } if (t.yas < .02) t.say_ = 0; if (t.once_ > .02 && r <= -.02 && Math.abs(t.x - m.s.pota.x) < .3 * m.s.pota.b && !t.sayi) { gecti++; const k = (t.alt ? 'alt ' : '') + (t.olu ? 'ölü ' : '') + (t.blok ? 'blok ' : ''); ne[k] = (ne[k] || 0) + 1; } t.once_ = r > .02 ? r : r <= -.02 ? r : t.once_; } } }
+console.log('şut', sut, 'çarpan', seken, 'çarpıp giren', sGiren, 'geçti sayılmadı', gecti, JSON.stringify(ne));

@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0;background:#fff3dc;font-family:sans-serif"><div id=a></div><script type=module>
+import {armaSVG,armaCiz,kollukCanvas,ARMA_RENK} from '../rank-arma.js';const L=Object.keys(ARMA_RENK);let h='';
+for(const [b,bg] of [[104,'#fff3dc'],[44,'#fff3dc'],[28,'#fff3dc'],[28,'#2b2a6e'],[28,'#d95f86']])h+=`<div style="display:flex;gap:6px;padding:6px;background:${bg}">`+L.map((i,n)=>`<div style="width:104px;display:grid;place-items:center"><div style="width:${b}px">${armaSVG(i,{basamak:b==44&&n<6?3-n%3:0})}</div></div>`).join('')+'</div>';
+a.innerHTML=h;const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;flex-wrap:wrap;padding:6px';for(const i of L)d.append(kollukCanvas(i));const c=document.createElement('canvas');c.width=490;c.height=70;L.forEach((i,n)=>armaCiz(c.getContext('2d'),i,n*70,0,70));d.append(c);a.append(d);window.oyun=1</script>

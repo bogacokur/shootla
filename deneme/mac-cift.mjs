@@ -1,0 +1,7 @@
+// Karakter çiftleri, eşit akılla: kazanma yüzdeleri (beraberlik yarım). node mac-cift.mjs [maç sayısı] [seviyeler]
+import {createKural, KIT} from '../mac-kural.js'; import {createRakip, beceri} from '../mac-rakip.js';
+const N = +process.argv[2] || 200, SV = (process.argv[3] || '.35,.6,.85').split(',').map(Number), ids = Object.keys(KIT), W = {}; let enc = [0, '']; const t0 = Date.now();
+for (const a of ids) W[a] = {};
+for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { let w = 0, n = 0; for (const sv of SV) for (let q = 0; q < N / SV.length; q++) { const ters = q & 1, m = createKural({tohum: q * 31 + i * 7 + j + 1, kit: ters ? [ids[j], ids[i]] : [ids[i], ids[j]], ilk: q >> 1 & 1}), b = beceri(sv), x = createRakip(m, 0, b, q * 2 + 1), y = createRakip(m, 1, b, q * 2 + 2); while (m.s.faz != 'bitti') { x.dusun(); y.dusun(); m.adim(); } n++; w += m.s.kazanan < 0 ? .5 : m.s.kazanan == ters ? 1 : 0; } W[ids[i]][ids[j]] = w / n; W[ids[j]][ids[i]] = 1 - w / n; }
+console.log('          ' + ids.map(k => k.padStart(8)).join('') + '   ortalama'); for (const a of ids) { const v = ids.filter(b => b != a).map(b => W[a][b]); console.log(a.padEnd(10) + ids.map(b => (a == b ? '-' : (W[a][b] * 100).toFixed(0)).padStart(8)).join('') + '   ' + (v.reduce((x, y) => x + y) / v.length * 100).toFixed(1)); for (const b of ids) if (a != b && W[a][b] > enc[0]) enc = [W[a][b], a + ' - ' + b]; }
+console.log('en uzak çift', enc, 'ms', Date.now() - t0);

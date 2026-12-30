@@ -1,0 +1,7 @@
+// Rakiplerin güç puanı (mac-rakip.js guc): insan modelinden beş oyuncuya karşı kazanma oranlarına uydurulan Elo. Çırak -116'da sabit. node mac-turnuva.mjs [maç=160]
+import {dilHazir} from '../dil.js';await dilHazir;
+import {beceri, RAKIPLER} from '../mac-rakip.js'; import {dizi} from './mac-insan.mjs';
+const N = +process.argv[2] || 160, I = [['cok iyi', .34, .75], ['iyi', .37, .58], ['orta', .40, .42], ['zayif', .44, .28], ['yeni', .49, .12]].map(([ad, t, n]) => ({ad, b: {...beceri(n), tepki: t, oynama: .05, atla: .8, tahmin: .1, feyk: .15, kor: true}}));
+const W = I.map((p, i) => RAKIPLER.map((r, j) => { let w = 0; for (const [k, kit] of ['yedi', 'kule', 'keskin'].entries()) w += dizi(r, p.b, kit, N / 3 | 0, r.seviye, i * 1e6 + j * 1e5 + k * 1e4).kazan / 3; return w; }));
+const A = I.map(() => 0), R = RAKIPLER.map(() => 0); for (let t = 0; t < 6000; t++) { const g = I.map(() => 0), h = R.map(() => 0); I.forEach((_, i) => R.forEach((_, j) => { const d = W[i][j] - 1 / (1 + 10 ** ((R[j] - A[i]) / 400)); g[i] += d; h[j] -= d; })); g.forEach((v, i) => { A[i] += v * 12; }); h.forEach((v, j) => { R[j] += v * 12; }); }
+const s = -116 - R[0]; console.log('oyuncu gucu', I.map((p, i) => p.ad + ' ' + Math.round(A[i] + s)).join(', ')); RAKIPLER.forEach((r, j) => console.log(r.id.padEnd(8), 'guc', Math.round(R[j] + s), 'kazanma', I.map((_, i) => (W[i][j] * 100).toFixed(0).padStart(4)).join('')));

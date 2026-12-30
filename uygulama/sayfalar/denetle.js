@@ -1,0 +1,4 @@
+// node uygulama/sayfalar/denetle.js : sayfalar yayına hazır mı. Doldurulmamış yer, dış dosya, şapkalı a ve iki dilin başlık sayısı
+const fs=require('fs'),path=require('path');let kotu=0;const H=m=>{kotu++;console.log('EKSİK',m)};
+for(const f of ['gizlilik.html','destek.html']){const s=fs.readFileSync(path.join(__dirname,f),'utf8'),b=s.split('<section id="en"');for(const m of s.matchAll(/<mark>([^<]*)<\/mark>/g))H(`${f}: ${m[1]}`);if(/[âÂ\ufffd]/.test(s))H(f+': bozuk ya da şapkalı harf');if(/<(script|img|link|iframe)\b/i.test(s))H(f+': dış dosya');const n=x=>(x.match(/<h2>/g)||[]).length;if(n(b[0])!=n(b[1]))H(`${f}: başlık sayısı ${n(b[0])}/${n(b[1])}`)}
+if(/pub-0{16}/.test(fs.readFileSync(path.join(__dirname,'app-ads.txt'),'utf8')))H('app-ads.txt: kendi yayıncı numaran');console.log(kotu?kotu+' eksik':'hazır');process.exit(kotu?1:0);

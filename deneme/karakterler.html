@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Karakter denemesi</title>
+<style>@font-face{font-family:Titan;src:url(../titan.woff2) format('woff2')}body{margin:0;background:#c56a80;overflow:auto}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+/* ?ids=yedi,kule  ?poz=dur,cek,at,kos,vitrin,sevin,savun,zipla,...  ?px=telefondaki büyüklük (1 birim kaç piksel, oyunda dik ekranda 49)  ?yon=1,-1  ?golge=1: yalnız siluet  ?canli=1 */
+import {T, toon, outline} from '../toon.js';
+import {KARAKTERLER, SAVUNMACILAR, createKarakter} from '../karakter.js';
+const q = new URLSearchParams(location.search), ids = (q.get('ids') || [...Object.keys(KARAKTERLER), ...Object.keys(SAVUNMACILAR)].join()).split(','), poz = (q.get('poz') || 'dur,cek,at,kos').split(','), yon = (q.get('yon') || '1,-1').split(',').map(Number), px = +(q.get('px') || 49);
+await document.fonts.load('40px Titan', '7');
+const W = +(q.get('gen') || 2.7), H = +(q.get('yuk') || 5), sut = poz.length * yon.length, sat = ids.length, w = sut * W * px, h = sat * H * px;
+const R = new T.WebGLRenderer({canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true}); R.setSize(w, h); R.shadowMap.enabled = true; R.setClearColor(q.get('golge') ? 0xffffff : 0xc56a80); R.autoClear = false; R.info.autoReset = false; R.clear();
+const topM = toon(0xff7a2c), FOV = 28; window.sayim = {};
+const uygula = (k, p, zaman) => { // oyundaki sayılarla aynı durumlar
+  const adim = n => { for (let i = 0; i < n; i++) k.canlan(1 / 60); }, sav = k.id in SAVUNMACILAR; let ck = 0, bos = 0, eg = .14, top = !sav; k.com = .06; k.y = 0; k.kos = 0;
+  if (p == 'cek') { ck = 1; k.com = 1.01; } if (p == 'at') { bos = 1; k.y = .35; k.com = 0; top = false; } if (p == 'kos') { k.kos = 1; k.faz = 1.2; k.canlan(1 / 60); for (let i = 0; i < 20; i++) { k.x += k.yon * .12; k.canlan(1 / 60); } k.x = 0; } if (p == 'sevin') { bos = 1; top = false; k.sevin(); } if (p == 'uzul') { bos = 1; top = false; k.uzul(); } if (p == 'vitrin') k.vitrin = 1; if (p == 'zipla') { k.com = 0; k.y = 1; } if (['mutlu', 'hirs', 'saskin', 'uzgun'].includes(p)) k.ifade = p;
+  if (!sav) k.tut(ck, bos, 0); adim(p == 'kos' ? 0 : 14); if (sav) k.savun(zaman, 0); k.kur(sav ? .1 : .14 + ck * .12); return p == 'vitrin' ? k.vitrinTop : top ? k.elde : null;
+};
+const siyah = new T.MeshBasicMaterial({color: 0});
+ids.forEach((id, i) => { let n = 0; for (const p of poz) for (const y of yon) {
+  const s = new T.Scene(); s.add(new T.HemisphereLight(0xffd9c4, 0x6a3f7e, 1.35)); const g = new T.DirectionalLight(0xfff0d4, 2.5); g.position.set(-7, 15, 10); g.castShadow = true; g.shadow.normalBias = .04; Object.assign(g.shadow.camera, {left: -5, right: 5, top: 6, bottom: -4}); s.add(g);
+  if (!q.get('golge')) { const z = new T.Mesh(new T.PlaneGeometry(30, 7), toon(0x23a39b, {rimAmt: 0})); z.rotation.x = -Math.PI / 2; z.receiveShadow = true; s.add(z); }
+  const k = createKarakter(id, s); k.yon = y; const t = uygula(k, p, 0); if (t) { const m = new T.Mesh(new T.SphereGeometry(.3, 24, 16), topM); outline(m, 4.5); m.position.copy(t); m.castShadow = true; s.add(m); }
+  const uz = 17.1 / 2 / Math.tan(FOV * Math.PI / 360), boy = H, c = new T.PerspectiveCamera(2 * Math.atan(boy / 2 / uz) * 180 / Math.PI, W / H, 1, 120); c.position.set(0, H / 2 - .5 + 1.1, uz); c.lookAt(0, H / 2 - .5, 0); if (q.get('golge')) s.overrideMaterial = null;
+  R.setScissorTest(true); R.setViewport(n * W * px, h - (i + 1) * H * px, W * px, H * px); R.setScissor(n * W * px, h - (i + 1) * H * px, W * px, H * px);
+  if (q.get('golge')) s.traverse(o => { if (o.isMesh) { if (o.name == 'ink') o.visible = true; else o.visible = false; } });
+  R.info.reset(); R.render(s, c); const top = t ? 1 : 0; if (!sayim[id]) sayim[id] = {cizim: R.info.render.calls, ucgen: k.ucgen, not: top ? 'zemin, top ve gölgeler dahil' : 'zemin dahil'}; n++; } });
+window.hazir = true;
+</script></body></html>
