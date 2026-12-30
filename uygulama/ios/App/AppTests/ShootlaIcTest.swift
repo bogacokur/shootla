@@ -120,6 +120,61 @@ final class ShootlaIcTest: XCTestCase {
         XCTAssertTrue(y.contains("\"yazdi\":true") && y.contains("\"eskiYazildi\":false") && y.contains("yeni ğüşıöç") && y.contains("\"surum\":true"), "Anahtar Zinciri beklenen gibi çalışmadı: \(y)")
     }
 
+    // MARK: - Ekranlar
+
+    func testEkranlar() async throws {
+        try await js("(await import('/dil.js')).dilSec('tr'); return '';")
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        resim("1-ana-sayfa")
+        try await js("document.getElementById('evAyar').click(); return '';")
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        resim("2-ayarlar")
+        try await js("document.querySelector('#pAyar [data-kapat]').click(); return '';")
+
+        // oyun: saat ilk şutla yürür, uygulama arkaya gidince oyun durur
+        try await js("document.getElementById('oyna').click(); return '';")
+        let kip = try await bekle(10, "!document.getElementById('pKip').hidden")
+        XCTAssertTrue(kip, "Kip listesi açılmadı")
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        resim("3-kipler")
+        try await js("document.querySelector('[data-kip=ana]').click(); return '';")
+        if try await bekle(4, "!document.getElementById('pTanit').hidden") { try await js("document.getElementById('tanBasla').click(); return '';") }
+        let basladi = try await bekle(15, "!document.getElementById('oyunUst').hidden && document.getElementById('ev').hidden")
+        XCTAssertTrue(basladi, "Oyun başlamadı")
+        var yurudu = false
+        for _ in 0..<45 where !yurudu {      // ilk ipucu, basket olana ya da 40 sn geçene kadar saati tutar
+            try await js("""
+            const c = document.getElementById('c'), x = innerWidth * .5, y = innerHeight * .6, o = (t, a, b) => c.dispatchEvent(new PointerEvent(t, {pointerId: 7, clientX: a, clientY: b, bubbles: true, isPrimary: true, pointerType: 'touch'}));
+            o('pointerdown', x, y); for (let i = 1; i < 9; i++) { o('pointermove', x - 7 * i, y + 18 * i); await new Promise(r => setTimeout(r, 40)); } o('pointerup', x - 56, y + 144); return '';
+            """)
+            try await Task.sleep(nanoseconds: 2_500_000_000)
+            yurudu = try await js("return parseFloat(document.getElementById('sure').textContent) < 24 ? 'evet' : 'hayir';") == "evet"
+        }
+        resim("4-oyun")
+        try await bildir("oyun, saat ve puan", "return document.getElementById('sure').textContent + ' | ' + document.getElementById('puan').textContent;")
+        XCTAssertTrue(yurudu, "Şut atıldı ama saat yürümedi")
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: UIApplication.shared)
+        let durdu = try await bekle(10, "!document.getElementById('pDur').hidden")
+        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: UIApplication.shared)
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        resim("5-durdu")
+        XCTAssertTrue(durdu, "Uygulama arkaya giderken oyun durmadı")
+        try await js("document.getElementById('durEv').click(); return '';")
+        try await hazirBekle()
+
+        // yan çevirme
+        for (yon, ad) in [(UIInterfaceOrientationMask.landscapeRight, "6-yatay"), (.portrait, "7-dikey")] {
+            sayfa.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: yon))
+            let dondu = try await bekle(20, yon == .portrait ? "innerHeight > innerWidth" : "innerWidth > innerHeight")
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+            resim(ad)
+            XCTAssertTrue(dondu, "\(ad): sayfa dönmedi")
+        }
+        try await js("document.getElementById('bDukkan').click(); return '';")
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        resim("8-dukkan")
+    }
+
     // MARK: - Mağaza
 
     func test2SatinAl() async throws {

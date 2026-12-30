@@ -5,13 +5,16 @@ GitHub, herkese açık depolara ücretsiz Mac verir (GitHub Actions). Uygulama o
 ## 1. Kendiliğinden olan: deneme
 Depoya her değişiklik gelince "iOS" iş akışı çalışır:
 - oyunu paketler, iPhone simülatöründe derler ve açar,
-- Son Saniye'yi başlatır, uygulamayı arka plana atıp geri döner, yan çevirir,
-- uygulamayı silip yeniden kurar, kaydın geri geldiğine bakar,
-- deneme mağazasından elmas alır, vazgeçer, geri yükler; Google'ın deneme reklamını izler,
+- Son Saniye'yi oynar, uygulama arkaya gidince oyun duruyor mu bakar, yan çevirir,
+- uygulamayı kapatıp açar, silip yeniden kurar, kaydın geri geldiğine bakar,
+- deneme mağazasından elmas alır, vazgeçer, onay bekletir, geri yükler (para gitmez),
+- Google'ın deneme reklamını sonuna kadar izler ve yarıda kapatır, elması denetler,
 - gerçek telefon için de imzasız derler, içini denetler,
 - ekran görüntülerini saklar.
 
 Sonucu görmek için: GitHub'da depo > **Actions** > **iOS** > en üstteki satır. Yeşil tik iyi demektir. Ekran görüntüleri sayfanın altında, adı **simulator-** ile başlayan dosyalarda.
+
+Bir çalıştırma 40-60 dakika sürer (bulut Mac yavaştır). "Dışarıdan dokunarak" adımı arada zaman aşımına uğrar; turuncu ünlem işi düşürmez.
 
 Bu adım için hesap ya da para gerekmez.
 
