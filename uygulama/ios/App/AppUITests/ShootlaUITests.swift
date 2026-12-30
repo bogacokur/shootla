@@ -36,9 +36,9 @@ final class ShootlaUITests: XCTestCase {
         app.launch()
         let oyna = dugme("Oyna")
         let geldi = oyna.waitForExistence(timeout: 90)
-        resim("1-ana-sayfa")
         XCTAssertTrue(geldi, "Ana sayfa 90 saniyede gelmedi")
         izinPenceresi()
+        resim("1-ana-sayfa")
 
         oyna.tap()
         let son = dugme("Son Saniye")
@@ -141,7 +141,26 @@ final class ShootlaUITests: XCTestCase {
         resim("10-dukkan")
     }
 
-    // MARK: - Gerçek mağaza penceresi (yerel deneme mağazası)
+    /// Bizim olmayan pencerede (mağaza, izin, reklam) adı bunlardan biri olan ilk düğme
+    private func bul(_ adlar: [String], _ yerler: [XCUIApplication], sn: Int) -> XCUIElement? {
+        let k = NSCompoundPredicate(orPredicateWithSubpredicates: adlar.map { NSPredicate(format: "label ==[c] %@", $0) })
+        for _ in 0..<max(1, sn / 2) {
+            for y in yerler {
+                let b = y.descendants(matching: .any).matching(k).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+                if let b { return b }
+            }
+            sleep(2)
+        }
+        return nil
+    }
+
+    private var sistem: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+
+    private func yazi(_ m: String) -> XCUIElement {
+        return app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", m)).firstMatch
+    }
+
+    // MARK: - Gerçek mağaza penceresi (yerel deneme mağazası): önce vazgeç, sonra al
 
     func testMagazaPenceresi() throws {
         let m = try SKTestSession(configurationFileNamed: "Shootla")
@@ -152,33 +171,108 @@ final class ShootlaUITests: XCTestCase {
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
         elmasSayfasi()
         let fiyat = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS '1,00' OR label CONTAINS '1.00'")).firstMatch
-        let geldi = fiyat.waitForExistence(timeout: 30)
+        let geldi = fiyat.waitForExistence(timeout: 40)
         resim("11-fiyatlar")
         XCTAssertTrue(geldi, "Fiyat gelmedi")
+
         fiyat.tap()
         sleep(6)
         resim("12-magaza-penceresi")
-        let sistem = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        dokum("magaza-sistem", sistem)
-        dokum("magaza-uygulama", app)
+        dokum("magaza", sistem)
+        let vazgec = bul(["Cancel", "Close", "Vazgeç", "Kapat", "xmark"], [sistem], sn: 10)
+        XCTAssertNotNil(vazgec, "Mağaza penceresinde vazgeç düğmesi bulunamadı")
+        vazgec?.tap()
+        let vazgecildi = yazi("vazgeçtin").waitForExistence(timeout: 20)
+        resim("12b-vazgecildi")
+        XCTAssertTrue(vazgecildi, "Vazgeçildiği yazılmadı")
+        XCTAssertEqual(m.allTransactions().count, 0)
+
+        fiyat.tap()
+        let al = bul(["Purchase", "Buy", "Subscribe", "Satın Al", "Confirm"], [sistem], sn: 20)
+        XCTAssertNotNil(al, "Mağaza penceresinde satın al düğmesi bulunamadı")
+        al?.tap()
+        sleep(4)
+        resim("12c-onay")
+        dokum("magaza-onay", sistem)
+        bul(["OK", "Tamam", "Done"], [sistem], sn: 6)?.tap()
+        let alindi = yazi("+100 elmas").waitForExistence(timeout: 30)
+        resim("12d-alindi")
+        yaz("mağaza penceresi: işlem \(m.allTransactions().count)")
+        XCTAssertTrue(alindi, "Alınan elmas yazılmadı")
     }
 
-    // MARK: - Reklam (Google'ın deneme reklamı)
+    // MARK: - Reklam (Google'ın deneme reklamı), oyuncunun yolundan: maç, ana sayfa, izinler, elmas sayfası
 
     func testReklam() throws {
         app.launch()
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        dugme("Oyna").tap()
+        XCTAssertTrue(dugme("Son Saniye").waitForExistence(timeout: 15))
+        dugme("Son Saniye").tap()
+        if dugme("Başla").waitForExistence(timeout: 5) { dugme("Başla").tap() }
+        XCTAssertTrue(dugme("Oyunu duraklat").waitForExistence(timeout: 20))
+        // saat ilk şutla başlar; birkaç şut at, süre bitsin
+        let ev = dugme("Ana sayfa")
+        for _ in 0..<40 where !(ev.exists && ev.isHittable) {
+            let t = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.68))
+            t.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.88)))
+            sleep(3)
+            if let g = [dugme("Sonuca geç")].first(where: { $0.exists && $0.isHittable }) { resim("13a-teklif"); g.tap() }
+        }
+        resim("13b-mac-sonu")
+        XCTAssertTrue(ev.exists, "Maç bitmedi")
+        ev.tap()
+
+        sleep(12)
+        resim("13c-onay-formu")
+        dokum("onay-formu", app)
+        let onay = bul(["Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"], [app], sn: 20)
+        yaz("onay formu: \(onay?.label ?? "çıkmadı")")
+        onay?.tap()
+        sleep(6)
+        resim("13d-izleme-izni")
+        let izleme = sistem.alerts.buttons.firstMatch
+        if izleme.waitForExistence(timeout: 15) {
+            yaz("izleme izni: \(sistem.alerts.firstMatch.label) | \(sistem.alerts.buttons.allElementsBoundByIndex.map { $0.label })")
+            izleme.tap()
+        } else { yaz("izleme izni çıkmadı") }
+        sleep(3)
+
         elmasSayfasi()
         let izle = dugme("Reklam izle, 1 elmas")
-        let geldi = izle.waitForExistence(timeout: 75)
-        resim("13-reklam-teklifi")
+        let geldi = izle.waitForExistence(timeout: 90)
+        resim("14-reklam-teklifi")
         XCTAssertTrue(geldi, "Ödüllü deneme reklamı yüklenmedi")
+
+        // yarıda kapat: elmas gelmemeli
         izle.tap()
-        sleep(5)
-        resim("14-reklam-acik")
+        sleep(4)
+        resim("15-reklam-acik")
         dokum("reklam-basi", app)
-        sleep(35)
-        resim("15-reklam-sonu")
+        let kapatAd = ["Close", "Close Ad", "Close ad", "Kapat", "Reklamı kapat", "close-button", "Close button", "X"]
+        let elmasGeldi = yazi("+1 elmas"), yarida = yazi("yarıda kaldı")
+        if let k = bul(kapatAd, [app], sn: 4) {
+            yaz("erken kapatma düğmesi: \(k.label)")
+            k.tap()
+            sleep(3)
+            resim("15b-erken-kapat")
+            dokum("reklam-erken", app)
+            bul(["Close video", "Close", "Close ad", "Videoyu kapat", "Reklamı kapat", "Kapat", "Exit"], [app], sn: 6)?.tap()
+            let y = yarida.waitForExistence(timeout: 15)
+            resim("15c-yarida")
+            yaz("yarıda kapatınca: \(y ? "elmas gelmedi yazdı" : "yazı görülmedi")")
+            XCTAssertFalse(elmasGeldi.exists, "Yarıda kapatılan reklama elmas verildi")
+            if izle.waitForExistence(timeout: 90) { izle.tap() }
+        } else { yaz("erken kapatma düğmesi yok") }
+
+        // sonuna kadar izle
+        sleep(40)
+        resim("16-reklam-sonu")
         dokum("reklam-sonu", app)
+        bul(kapatAd, [app], sn: 40)?.tap()
+        let odul = elmasGeldi.waitForExistence(timeout: 20)
+        resim("17-odul")
+        yaz("ödül: \(odul)")
+        XCTAssertTrue(odul, "Sonuna kadar izlenen reklama elmas gelmedi")
     }
 }

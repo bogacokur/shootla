@@ -21,7 +21,7 @@ final class ShootlaIcTest: XCTestCase {
     private func yaz(_ m: String) { print("SHOOTLA \(m)") }
 
     private func ara(_ g: UIView) -> WKWebView? {
-        if let w = g as? WKWebView { return w }
+        if let w = g as? WKWebView, w.url?.scheme == "capacitor" { return w }      // reklam eklentisinin gizli sayfaları da var
         for a in g.subviews { if let w = ara(a) { return w } }
         return nil
     }
@@ -218,9 +218,13 @@ final class ShootlaIcTest: XCTestCase {
 
     // MARK: - Reklam
 
-    func test6ReklamYuklenir() async throws {
-        let geldi = try await bekle(75, "(await import('/reklam.js')).bak().odullu")
+    /// Google izin sorusuna cevap veriyor mu; onay gereken yerde onaydan önce reklam istenmiyor mu
+    func test6ReklamIzni() async throws {
+        let cevap = try await bekle(40, "(await import('/reklam.js')).bak().izin")
+        try await Task.sleep(nanoseconds: 15_000_000_000)
         try await bildir("reklam", "return (await import('/reklam.js')).bak();")
-        XCTAssertTrue(geldi, "Ödüllü deneme reklamı 75 saniyede yüklenmedi")
+        XCTAssertTrue(cevap, "İzin durumu 40 saniyede gelmedi")
+        let uygun = try await js("const b = (await import('/reklam.js')).bak(); return b.izin.canRequestAds || !b.odullu && !b.gecis ? 'evet' : 'hayir';")
+        XCTAssertEqual(uygun, "evet", "Onaydan önce reklam yüklenmiş")
     }
 }

@@ -33,7 +33,16 @@ jobs:
   dene:
     if: inputs.is != 'magaza'
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        # para: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
+        include:
+          - {bolum: oyun, ios: ''}
+          - {bolum: para, ios: '26.2'}
+    env:
+      IOS: ${{ matrix.ios }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,10 +57,8 @@ jobs:
           SIM=$(xcrun simctl list devices available -j | node -e '
             const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices, L = [];
             for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (/^iPhone/.test(c.name)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
-            L.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error(L[0].join(" ")); console.log(L[0][2]);')
+            const W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);')
           echo "SIM=$SIM" >> "$GITHUB_ENV"
-          xcrun simctl boot "$SIM" || true
-          xcrun simctl bootstatus "$SIM" -b
       - name: Derle
         working-directory: uygulama/ios/App
         # "-" yerel imzadır, hesap istemez; Anahtar Zinciri simülatörde ancak imzalı uygulamada çalışır
@@ -60,24 +67,36 @@ jobs:
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination "id=$SIM" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/derle.txt" | xcbeautify --renderer github-actions
+      - name: Simülatörü aç
+        # derlemeden sonra: açılırken bütün işlemciyi yer, derlemeyi iki kat uzatıyordu
+        run: |
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
           (xcrun simctl spawn "$SIM" log stream --level debug --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/uygulama.txt" 2>&1 &)
       - name: Paket sürümleri kilitteki gibi mi
         run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
       - name: Aç, oyna, kapat, aç
+        if: matrix.bolum == 'oyun'
         run: uygulama/ios/dene.sh oyun -only-testing:AppUITests/ShootlaUITests/testAcilir -only-testing:AppUITests/ShootlaUITests/testYatay -only-testing:AppUITests/ShootlaUITests/testKayitDurur
       - name: Uygulamayı sil, yeniden kur, kayıt dönsün
-        if: success() || failure()
+        if: matrix.bolum == 'oyun' && !cancelled()
         run: |
           xcrun simctl uninstall "$SIM" "$(node -p 'require("./uygulama/ayar.json").kimlik')"
           uygulama/ios/dene.sh silip-kur -only-testing:AppUITests/ShootlaUITests/testSilipKurunca
-      - name: Köprü, yedek, satın alma, reklam (uygulamanın içinden)
-        if: success() || failure()
+      - name: Ayarlar, elmas, dükkan sayfaları
+        if: matrix.bolum == 'oyun' && !cancelled()
+        run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar
+      - name: Köprü, yedek, satın alma (uygulamanın içinden)
+        if: matrix.bolum == 'para'
         run: uygulama/ios/dene.sh icten -only-testing:AppTests
-      - name: Sayfalar, mağaza penceresi, deneme reklamı
-        if: success() || failure()
-        run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi -only-testing:AppUITests/ShootlaUITests/testReklam
+      - name: Mağaza penceresi
+        if: matrix.bolum == 'para' && !cancelled()
+        run: uygulama/ios/dene.sh magaza -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi
+      - name: Deneme reklamı
+        if: matrix.bolum == 'para' && !cancelled()
+        run: uygulama/ios/dene.sh reklam -only-testing:AppUITests/ShootlaUITests/testReklam
       - name: Çökme ve sayfa hatası var mı
-        if: success() || failure()
+        if: '!cancelled()'
         run: |
           grep -aE '\[error\]|JS Eval error|TypeError|ReferenceError|WebContent process|did terminate' "$RUNNER_TEMP/uygulama.txt" | cut -c1-300 | sort | uniq -c | sort -rn | head -40 || true
           C=$(find ~/Library/Logs/DiagnosticReports -name 'App-*' 2>/dev/null || true); if [ -n "$C" ]; then echo "::error::Uygulama çöktü"; echo "$C"; head -c 6000 $(echo "$C" | head -1); exit 1; fi; echo "çökme yok"
@@ -87,7 +106,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: simulator
+          name: simulator-${{ matrix.bolum }}
           path: |
             ${{ runner.temp }}/resim
             ${{ runner.temp }}/*.txt

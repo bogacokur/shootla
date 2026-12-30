@@ -7,9 +7,11 @@ Depoya her değişiklik gelince "iOS" iş akışı çalışır:
 - oyunu paketler, iPhone simülatöründe derler ve açar,
 - Son Saniye'yi başlatır, uygulamayı arka plana atıp geri döner, yan çevirir,
 - uygulamayı silip yeniden kurar, kaydın geri geldiğine bakar,
+- deneme mağazasından elmas alır, vazgeçer, geri yükler; Google'ın deneme reklamını izler,
+- gerçek telefon için de imzasız derler, içini denetler,
 - ekran görüntülerini saklar.
 
-Sonucu görmek için: GitHub'da depo > **Actions** > **iOS** > en üstteki satır. Yeşil tik iyi demektir. Ekran görüntüleri sayfanın altındaki **simulator** dosyasında.
+Sonucu görmek için: GitHub'da depo > **Actions** > **iOS** > en üstteki satır. Yeşil tik iyi demektir. Ekran görüntüleri sayfanın altındaki **simulator-oyun** ve **simulator-para** dosyalarında.
 
 Bu adım için hesap ya da para gerekmez.
 
