@@ -32,16 +32,16 @@ env:
 jobs:
   dene:
     if: inputs.is != 'magaza'
-    runs-on: macos-26-intel
+    runs-on: ${{ matrix.makine }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
         # magaza: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
         include:
-          - {bolum: oyun, ios: ''}
-          - {bolum: magaza, ios: '26.2'}
-          - {bolum: reklam, ios: '26.2'}
+          - {bolum: oyun, ios: '', makine: macos-26-intel}
+          - {bolum: magaza, ios: '26.2', makine: macos-26}
+          - {bolum: reklam, ios: '26.2', makine: macos-26}
     env:
       IOS: ${{ matrix.ios }}
     steps:

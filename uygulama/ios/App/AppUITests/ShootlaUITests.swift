@@ -172,7 +172,7 @@ final class ShootlaUITests: XCTestCase {
         let m = try SKTestSession(configurationFileNamed: "Shootla")
         m.resetToDefaultState()       // işlemler silinmez: numaralar baştan başlarsa oyun onları "zaten verilmiş" sayar
         m.disableDialogs = false
-        let ilk = m.allTransactions().count
+        let ilk = m.allTransactions().filter { $0.state != .failed }.count
         app.launch()
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
         elmasSayfasi()
@@ -191,7 +191,7 @@ final class ShootlaUITests: XCTestCase {
         let vazgecildi = yazi("vazgeçtin").waitForExistence(timeout: 20)
         resim("12b-vazgecildi")
         XCTAssertTrue(vazgecildi, "Vazgeçildiği yazılmadı")
-        XCTAssertEqual(m.allTransactions().count, ilk)
+        XCTAssertEqual(m.allTransactions().filter { $0.state != .failed }.count, ilk)
 
         fiyat.tap()
         let al = bul(["Purchase", "Buy", "Subscribe", "Satın Al", "Confirm"], [sistem], sn: 20)
@@ -212,22 +212,30 @@ final class ShootlaUITests: XCTestCase {
     func testReklam() throws {
         // önce AppTests test7BirMacBitti koşar: izinler ancak ilk maçtan sonra sorulur
         app.launch()
-        let onayAdlari = ["Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"]
-        _ = bul(onayAdlari, [app], sn: 120)
-        sleep(3)
-        resim("13c-onay-formu")
-        dokum("onay-formu", app)
-        let onay = bul(onayAdlari, [app], sn: 4)
-        yaz("onay formu: \(onay?.label ?? "çıkmadı")")
-        onay?.tap()
-        sleep(6)
-        resim("13d-izleme-izni")
-        let izleme = sistem.alerts.buttons.firstMatch
-        if izleme.waitForExistence(timeout: 15) {
-            yaz("izleme izni: \(sistem.alerts.firstMatch.label) | \(sistem.alerts.buttons.allElementsBoundByIndex.map { $0.label })")
-            izleme.tap()
-        } else { yaz("izleme izni çıkmadı") }
-        sleep(3)
+        // Google'ın izin ekranları: açıklama, onay formu ve iPhone'un izleme izni. Sıra ve sayı ülkeye göre değişir, hepsi bitene kadar geçilir
+        let evet = ["Continue", "Devam", "Devam et", "Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"]
+        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        var gorulen = 0, bos = 0
+        while gorulen < 6 && bos < 4 {
+            let uyari = sistem.alerts.buttons.firstMatch
+            if uyari.exists {
+                gorulen += 1
+                resim("13-izin-\(gorulen)-iphone")
+                yaz("izin \(gorulen), iPhone sordu: \(sistem.alerts.firstMatch.label) | \(sistem.alerts.buttons.allElementsBoundByIndex.map { $0.label })")
+                uyari.tap()
+                bos = 0
+            } else if let b = bul(evet, [app], sn: 5) {
+                sleep(1)
+                gorulen += 1
+                resim("13-izin-\(gorulen)-google")
+                yaz("izin \(gorulen), Google ekranı, basılan: \(b.label)")
+                b.tap()
+                bos = 0
+            } else { bos += 1 }
+            sleep(3)
+        }
+        resim("13-izin-sonu")
+        if gorulen == 0 { dokum("izin-yok", app) }
 
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 60))
         elmasSayfasi()
@@ -241,7 +249,7 @@ final class ShootlaUITests: XCTestCase {
         sleep(4)
         resim("15-reklam-acik")
         dokum("reklam-basi", app)
-        let kapatAd = ["Close", "Close Ad", "Close ad", "Kapat", "Reklamı kapat", "close-button", "Close button", "X"]
+        let kapatAd = ["Close", "Close Ad", "Close ad", "Reklamı kapat", "close-button", "Close button", "X"]
         let elmasGeldi = yazi("+1 elmas"), yarida = yazi("yarıda kaldı")
         if let k = bul(kapatAd, [app], sn: 4) {
             yaz("erken kapatma düğmesi: \(k.label)")
@@ -249,7 +257,7 @@ final class ShootlaUITests: XCTestCase {
             sleep(3)
             resim("15b-erken-kapat")
             dokum("reklam-erken", app)
-            bul(["Close video", "Close", "Close ad", "Videoyu kapat", "Reklamı kapat", "Kapat", "Exit"], [app], sn: 6)?.tap()
+            bul(["Close video", "Close", "Close ad", "Videoyu kapat", "Reklamı kapat", "Exit"], [app], sn: 6)?.tap()
             let y = yarida.waitForExistence(timeout: 15)
             resim("15c-yarida")
             yaz("yarıda kapatınca: \(y ? "elmas gelmedi yazdı" : "yazı görülmedi")")

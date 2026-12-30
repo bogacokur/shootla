@@ -159,7 +159,7 @@ final class ShootlaIcTest: XCTestCase {
         let m = try magaza()
         try await elmasSayfasi()
         try await m.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
-        let once = try await elmas(), islem = m.allTransactions().count
+        let once = try await elmas(), islem = m.allTransactions().filter { $0.state != .failed }.count      // vazgeçilen alış "olmadı" diye kalır, para sayılmaz
         try await js("document.querySelector('#satPaket button[data-u=\"elmas.orta\"]').click();")
         let bitti = try await bekle(30, "!document.querySelector('#satPaket button[disabled]') && document.getElementById('satNot').textContent")
         try await bildir("vazgeç, not", "return document.getElementById('satNot').textContent;")
@@ -169,7 +169,7 @@ final class ShootlaIcTest: XCTestCase {
         if sonra == once + 300 { throw XCTSkip("Bu simülatör vazgeçmeyi taklit etmedi, alış gerçekleşti. Vazgeçme testMagazaPenceresi'nde denenir") }
         XCTAssertTrue(bitti)
         XCTAssertEqual(sonra, once, "Vazgeçilince elmas değişti")
-        XCTAssertEqual(m.allTransactions().count, islem, "Vazgeçilen alış mağazada işlem bıraktı")
+        XCTAssertEqual(m.allTransactions().filter { $0.state != .failed }.count, islem, "Vazgeçilen alış mağazada işlem bıraktı")
     }
 
     /// Reklamsız hakkı mağazada duruyor ama kayıtta yok: "geri yükle" onu getirmeli
