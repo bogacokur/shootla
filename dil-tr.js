@@ -525,6 +525,10 @@ export default {
     geriYuklendi: 'Satın almaların geri yüklendi.',
     geriYok: 'Geri yüklenecek satın alma yok.',
     geriIptal: 'Geri yükleme yarıda kaldı.',
+    yedekSor: 'Yedekte daha ileri bir kayıt var: {n} maç. Buradakinin yerine geçsin mi?',
+    yedekEvet: 'Yedeği getir',
+    yedekHayir: 'Burada kal',
+    zatenVar: 'Bu satın alma zaten eklenmişti.',
   },
   reklam: {
     sureBitti: 'Süre bitti',

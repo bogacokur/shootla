@@ -12,19 +12,22 @@
      3. Kazanan kopya BÜTÜN olarak yerine konur. Kopyalar asla karıştırılmaz ve toplanmaz: elmas bu yüzden iki kez verilemez,
         harcanmış elmas da eşyası olmadan geri gelmez. Satın alma işlem kimlikleri aynı kopyada durduğu için onlar da elmasla birlikte döner.
      4. Daha hiç maç bitirmemiş kayıt, bütün satın almalarını içeren bir yedeğe yerini bırakır: iCloud kurulumdan sonra geç gelebilir.
-     5. Okunamayan depoya o açılışta yazılmaz. Bozuk kopya varsa yeni sürüm onun sayısından büyük başlar, bozuk yazı shootla-bozuk'ta saklanır.
+     5. Telefon yedekten kurulmuşsa (kayıt var, Anahtar Zinciri boş: zincir başka telefona taşınmaz) burası yeni bir KURULUMDUR: mağaza geçmişine yeniden bakılır ve
+        buradakini kapsayan, daha ileri bir iCloud kopyası varsa o alınır. iPhone yedeği iCloud'daki kopyadan eski olabilir.
+     6. Mağaza geçmişinden gelen kimlikler (shootla-gecmis) yedeğe engel değildir: kayıt değişince geçmişe yeniden bakılır, eksik olan yine gelir.
+     7. Okunamayan depoya o açılışta yazılmaz. Bozuk kopya varsa yeni sürüm onun sayısından büyük başlar, bozuk yazı shootla-bozuk'ta saklanır.
 
    await hazirla()         açılışta bir kez, oyun dosyalarından önce (acilis.js)
    await bosalt()          her şey asıl depoya ve zincire yazılana kadar bekler; true: yazıldı. Oyun bunu sekme.js kalici() diye çağırır: satın alma ANCAK bundan sonra kapatılır
-   await yedektenDon()     "Satın almaları geri yükle": 'yok' ya da 'dondu' (sayfa yenilenir)
+   await yedektenDon(sor)  "Satın almaları geri yükle": 'yok', 'vazgecti' ya da 'dondu' (sayfa yenilenir, shootla-dondu işareti kalır). Burada oynanmışsa önce sor(maç) sorulur
    depoDurum()             denemeler ve destek için */
 import {YEREL, eklenti} from './kopru.js';
 import {aynaKur} from './sekme.js';
-const YUVA = ['shootla-kayit-a', 'shootla-kayit-b'], BOZUK = 'shootla-bozuk', SURUM = 'shootla-surum', ON = 'sonsaniye', SEKME = 'sonsaniye-sekme', YEDEK = 'kayit';
+const YUVA = ['shootla-kayit-a', 'shootla-kayit-b'], BOZUK = 'shootla-bozuk', SURUM = 'shootla-surum', ON = 'sonsaniye', SEKME = 'sonsaniye-sekme', YEDEK = 'kayit', KURULUM = 'shootla-kurulum', GECMIS = 'shootla-gecmis', DONDU = 'shootla-dondu';
 const bekle = ms => new Promise(r => setTimeout(r, ms)), OLMADI = Symbol('olmadi');
 /** Yerel tarafa giden hiçbir çağrı oyunu bekletemez: süre dolarsa ya da hata olursa OLMADI döner */
 const sureli = (f, ms) => Promise.race([(async () => f())().catch(e => { hatalar.push(String(e?.message || e).slice(0, 80)); return OLMADI; }), bekle(ms).then(() => OLMADI)]);
-let P = null, Y = null, S = {}, surum = 0, yazilan = 0, zincirde = 0, buluta = 0, sira = 0, acik = false, kuruldu = false, yazabilir = false, calisan = null, zincirZ = 0, sonZincir = 0, sonBulut = 0, kaynak = ''; const hatalar = [];
+let P = null, Y = null, S = {}, surum = 0, yazilan = 0, zincirde = 0, buluta = 0, sira = 0, acik = false, kuruldu = false, yazabilir = false, calisan = null, zincirZ = 0, sonZincir = 0, sonBulut = 0, kaynak = '', tasindi = false, ilkMac = 0; const hatalar = [];
 
 /* ---------- kopya: "1|özet|sürüm|zaman|{...}" ---------- */
 /** 53 bitlik özet (cyrb53): yarım ya da bozuk yazıyı yakalar, şifre değildir */
@@ -41,10 +44,13 @@ const enAzSurum = m => +(/^1\|[^|]*\|(\d{1,15})\|/.exec(m)?.[1] || 0), jsonMu = 
 const oku = (d, k) => { try { return JSON.parse(d[k]) || {}; } catch { return {}; } }, macSay = d => +oku(d, 'sonsaniye-ilerleme').oyun || 0;
 /** Bu kayıttaki işlenmiş satın alma kimlikleri (forma-kayit.js F.satinAl) */
 const satinAlinan = d => { const L = oku(d, 'sonsaniye-forma').satin?.islem; return Array.isArray(L) ? L.map(String) : []; };
-/** b, a'nın bütün satın almalarını içeriyor mu */
-const kapsar = (b, a) => { const L = satinAlinan(b); return satinAlinan(a).every(i => L.includes(i)); };
+/** b, a'nın bütün satın almalarını içeriyor mu. Mağaza geçmişinin yeniden vereceği kimlikler sayılmaz (satis.js gecmis) */
+const gecmisten = () => { try { const L = JSON.parse(localStorage.getItem(GECMIS)); return Array.isArray(L) ? L : []; } catch { return []; } }, unut = k => { try { localStorage.removeItem(k); } catch {} };
+const kapsar = (b, a) => { const L = [...satinAlinan(b), ...gecmisten()]; return satinAlinan(a).every(i => L.includes(i)); };
 /** Eldeki kayıt (a) yerini kendiliğinden yedeğe (b) bırakır mı */
 const birakir = (a, b) => !macSay(a) && macSay(b) > 0 && kapsar(b, a);
+/** Yedekten kurulan telefonda b, a'dan ileride mi */
+const ileride = (b, a) => kapsar(b, a) && (macSay(b) > macSay(a) || macSay(b) == macSay(a) && satinAlinan(b).length > satinAlinan(a).length);
 
 /* ---------- sayfanın deposu ---------- */
 const damga = () => `${surum}|${ozet(JSON.stringify(sirali(S)))}`, sirali = d => Object.keys(d).sort().map(k => [k, d[k]]);
@@ -66,23 +72,25 @@ function sayfaya(d) {
 
 /* ---------- okuma ---------- */
 async function yuvaOku(k) { for (let i = 0; i < 2; i++) { const c = await sureli(() => P.get({key: k}), 2500); if (c !== OLMADI) return c?.value ?? null; } return OLMADI; }
-/** {zincir: yazı|null, bulut: [yazı...]} */
-async function yedekOku(ms) { if (!Y) return null; const c = await sureli(() => Y.oku({anahtar: YEDEK, bekle: ms}), ms + 1500); return c === OLMADI ? null : {zincir: c?.zincir?.deger ?? null, bulut: (Array.isArray(c?.bulut) ? c.bulut : []).map(b => b?.deger).filter(b => typeof b == 'string')}; }
+/** {zincir: yazı|null, bos: zincir okundu ve boş, bulut: [yazı...]} ya da null: cevap gelmedi */
+async function yedekOku(ms) { if (!Y) return null; const c = await sureli(() => Y.oku({anahtar: YEDEK, bekle: ms}), ms + 1500); return c === OLMADI ? null : {zincir: c?.zincir?.deger ?? null, bos: !c?.zincir && c?.zincirOkundu !== false, bulut: (Array.isArray(c?.bulut) ? c.bulut : []).map(b => b?.deger).filter(b => typeof b == 'string')}; }
 const enIyi = L => L.reduce((a, b) => !a || b.r > a.r ? b : a, null);       // eşitlikte ilk sıradaki
 
 export async function hazirla() {
   if (!YEREL || acik) return; acik = true; P = eklenti('Preferences'); Y = eklenti('ShootlaYedek');
-  const sayfa = sayfadan(), [a, b, y] = await Promise.all([P ? yuvaOku(YUVA[0]) : OLMADI, P ? yuvaOku(YUVA[1]) : OLMADI, yedekOku(0)]); yazabilir = a !== OLMADI && b !== OLMADI;
-  const yuva = [a, b].map((m, i) => { const c = m === OLMADI ? null : coz(m); return c && {...c, yuva: i, kaynak: 'depo'}; }), adaylar = yuva.filter(Boolean), z = coz(y?.zincir); if (z) adaylar.push({...z, kaynak: 'zincir'});
+  const sayfa = sayfadan(), [a, b, y0] = await Promise.all([P ? yuvaOku(YUVA[0]) : OLMADI, P ? yuvaOku(YUVA[1]) : OLMADI, yedekOku(0)]); yazabilir = a !== OLMADI && b !== OLMADI;
+  const yuva = [a, b].map((m, i) => { const c = m === OLMADI ? null : coz(m); return c && {...c, yuva: i, kaynak: 'depo'}; }), adaylar = yuva.filter(Boolean);
+  // ilk cevap gecikirse bir kez daha beklenir: zincirdeki sağlam kopya, yavaş açılan telefonda yok sayılmasın
+  let y = y0; const yerli = !!(adaylar.length || sayfa); if (Y && !y) y = await yedekOku(yerli ? 0 : 2000); tasindi = yerli && !!y?.bos; const z = coz(y?.zincir); if (z) adaylar.push({...z, kaynak: 'zincir'});
   // özeti tutmayan sayfa (yazarken kapanmış): yazıları sağlamsa ve herkesten yeniyse yine alınır, yoksa son sağlam kopyaya dönülür
   if (sayfa?.saglam && (sayfa.tam || !adaylar.length || sayfa.r > enIyi(adaylar).r)) adaylar.push(sayfa);
   // tek kopya sayfadaysa ve bir yazısı bozuksa sağlam yazıları kurtarılır (karıştıracak başka kopya zaten yok)
   if (sayfa && !sayfa.saglam && !adaylar.length) adaylar.push({...sayfa, tam: false, d: Object.fromEntries(Object.entries(sayfa.d).filter(([, v]) => jsonMu(v)))});
-  let secilen = enIyi(adaylar), taze = null;
-  const buluttan = L => enIyi((L || []).map(coz).filter(c => c && birakir(secilen?.d || {}, c.d)).map(c => ({...c, kaynak: 'bulut'})));
-  if (!secilen) { taze = await yedekOku(2000); secilen = buluttan(taze?.bulut); } else secilen = buluttan(y?.bulut) || secilen;
+  let secilen = enIyi(adaylar);
+  const buluttan = L => enIyi((L || []).map(coz).filter(c => c && (birakir(secilen?.d || {}, c.d) || tasindi && secilen && ileride(c.d, secilen.d))).map(c => ({...c, kaynak: 'bulut'})));
+  if (y0 && !y.bulut.length && (!secilen || tasindi)) y = {...y, bulut: (await yedekOku(2000))?.bulut || []}; secilen = buluttan(y?.bulut) || secilen; if (tasindi) unut(KURULUM);
   const yazilar = [a, b, y?.zincir].filter(m => typeof m == 'string'), bozuk = yazilar.find(m => !coz(m)) || (sayfa && !sayfa.saglam ? JSON.stringify(sayfa.d) : ''), enUst = Math.max(0, sayfa?.r || 0, ...yazilar.map(enAzSurum));
-  S = secilen ? secilen.d : {}; surum = Math.max(secilen?.r || 0, enUst); kaynak = secilen?.kaynak || 'yeni';
+  S = secilen ? secilen.d : {}; ilkMac = macSay(S); surum = Math.max(secilen?.r || 0, enUst); kaynak = secilen?.kaynak || 'yeni';
   const son = enIyi(yuva.filter(Boolean)); sira = son ? 1 - son.yuva : 0; yazilan = son?.r || 0; zincirde = z?.r || 0;
   if (bozuk && yazabilir) await sureli(() => P.set({key: BOZUK, value: bozuk.slice(0, 200000)}), 2000);
   if (secilen && (kaynak != 'depo' || surum != yazilan)) { if (surum == yazilan) surum++; planla(); if (yazabilir) await sureli(() => calisan, 2500); }     // kurtarılan kopya önce kalıcı depoya, sonra sayfaya
@@ -118,17 +126,20 @@ function arkaPlan() { if (yazabilir && yazilan < surum) { const r = surum, k = Y
 function dinle() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) queueMicrotask(arkaPlan); }); addEventListener('pagehide', () => queueMicrotask(arkaPlan));
   const A = eklenti('App'); if (!A) return; const ekle = (ad, f) => { try { A.addListener(ad, f)?.catch?.(() => {}); } catch {} };
-  ekle('pause', () => setTimeout(arkaPlan, 0)); ekle('resume', gecGelen); if (!macSay(S)) setTimeout(gecGelen, 6000);
+  ekle('pause', () => setTimeout(arkaPlan, 0)); ekle('resume', gecGelen); if (!macSay(S) || tasindi) for (const sn of [6, 25]) setTimeout(gecGelen, sn * 1000);
 }
 
 /* ---------- yedekten dönüş ---------- */
 /** Yenilenene kadar eski oyun kaydın üstüne yazamaz. kalici() de "olmadı" der: tam bu arada gelen satın alma kapatılmaz, açılışta yeniden verilir */
-async function koy(c) { aynaKur(() => true, async () => false); S = c.d; surum = Math.max(surum, c.r) + 1; kaynak = c.kaynak; planla(); await bosalt(); sayfaya(S); location.reload(); }
+async function koy(c, elle) { aynaKur(() => true, async () => false); S = c.d; surum = Math.max(surum, c.r) + 1; kaynak = c.kaynak; planla(); await bosalt(); sayfaya(S); unut(KURULUM); unut(GECMIS); if (elle) try { localStorage.setItem(DONDU, '1'); } catch {} location.reload(); }
 const oyunda = () => { const h = window.oyun?.G?.hal; return !!h && h != 'ev'; };
-async function gecGelen() { if (macSay(S) || oyunda()) return; const y = await yedekOku(0), c = enIyi((y?.bulut || []).map(coz).filter(c => c && birakir(S, c.d))); if (c && birakir(S, c.d) && !oyunda()) await koy({...c, kaynak: 'bulut'}); }
+async function gecGelen() {
+  const uyar = c => !!c && (birakir(S, c.d) || tasindi && macSay(S) == ilkMac && ileride(c.d, S)); if (macSay(S) && !(tasindi && macSay(S) == ilkMac) || oyunda()) return;
+  const y = await yedekOku(0), c = enIyi((y?.bulut || []).map(coz).filter(uyar)); if (uyar(c) && !oyunda()) await koy({...c, kaynak: 'bulut'});
+}
 /** Oyuncu elle istedi: yalnız DAHA ÇOK oynanmış ve buradaki bütün satın almaları içeren kopya alınır. Aksi halde bir şey değişmez */
-export async function yedektenDon() {
-  if (!kuruldu) return 'yok'; const y = await yedekOku(2500), L = [y?.zincir, ...(y?.bulut || [])].map(coz).filter(c => c && macSay(c.d) > macSay(S) && kapsar(c.d, S)), c = enIyi(L);
-  if (!c) return 'yok'; await koy({...c, kaynak: 'bulut'}); return 'dondu';
+export async function yedektenDon(sor) {
+  if (!kuruldu) return 'yok'; const uyar = c => !!c && macSay(c.d) > macSay(S) && kapsar(c.d, S), y = await yedekOku(2500), c = enIyi([y?.zincir, ...(y?.bulut || [])].map(coz).filter(uyar));
+  if (!c) return 'yok'; if (macSay(S) && sor && !await sor(macSay(c.d))) return 'vazgecti'; if (!uyar(c)) return 'yok'; await koy({...c, kaynak: 'bulut'}, true); return 'dondu';      // soru beklerken satın alma gelmiş olabilir
 }
 export const depoDurum = () => ({acik, yazabilir, surum, yazilan, zincirde, buluta, kaynak, hatalar: hatalar.slice(-5), anahtar: Object.keys(S).length});

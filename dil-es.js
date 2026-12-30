@@ -527,7 +527,11 @@ export default {
     geriYukle: 'Restaurar compras',
     geriYuklendi: 'Tus compras están de vuelta.',
     geriYok: 'No hay compras que restaurar.',
-    geriIptal: 'Cancelaste la restauración.',
+    geriIptal: 'La restauración no se completó.',
+    yedekSor: 'Tu copia va más adelante: {n} partidas. ¿Reemplazar lo de este teléfono?',
+    yedekEvet: 'Usar copia',
+    yedekHayir: 'Dejar esta',
+    zatenVar: 'Esta compra ya estaba sumada.',
   },
   reklam: {
     sureBitti: 'Se acabó',

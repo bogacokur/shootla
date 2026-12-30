@@ -41,17 +41,20 @@ Bu adım için hesap ya da para gerekmez.
 Bunlar yalnız bu ekrana girilir. Dosyaya, sohbete ya da e-postaya yazılmaz. GitHub girdikten sonra kimseye göstermez, çıktılarda da gizler.
 
 ## 3. Yüklemek
-Depo > **Actions** > **iOS** > **Run workflow** > "magaza" seç > Run. 15-30 dakika sürer. Bitince sürüm App Store Connect > TestFlight sayfasına düşer; iPhone'una TestFlight ile kurup denersin.
+**Bir kez:** depo > Settings > General > Default branch > `uygulama` seç > Update. GitHub "Run workflow" düğmesini yalnız varsayılan koldaki dosya için gösterir. Oyunun deneme sayfası `main` kolundan yayınlanır; sonra Settings > Pages'te kaynağın hala `main` olduğuna bak.
+
+Depo > **Actions** > **iOS** > **Run workflow** > "Use workflow from" kutusunda **uygulama** > "magaza" seç > Run. 15-30 dakika sürer. Bitince sürüm App Store Connect > TestFlight sayfasına düşer; iPhone'una TestFlight ile kurup denersin.
 
 - İlk denemede henüz AdMob kimliklerin yoksa "Google deneme reklamlarıyla da yükle" kutusunu işaretle. **Bu sürümü mağazaya gönderme**, yalnız TestFlight içindir.
-- Mağazaya gidecek sürümde kutu boş kalır. O zaman iş akışı AdMob kimliğini, gizlilik ve destek adresini, simgeyi denetler; eksik varsa durur ve ne eksik yazar.
+- Mağazaya gidecek sürümde kutu boş kalır. O zaman iş akışı AdMob kimliğini, gizlilik ve destek adresini, bu sayfalarda boş yer kalıp kalmadığını, simgeyi denetler; eksik varsa durur ve ne eksik yazar.
 - Yapı numarası her çalıştırmada kendiliğinden artar. Sürüm numarası (1.0.0) `uygulama/ayar.json` içindedir.
 - Yüklemek göndermek değildir: incelemeye gönderme düğmesine App Store Connect'te sen basarsın.
 
 ## Takılırsa
 | Yazı | Yapılacak |
 |---|---|
-| `Your team has no devices` | Apple ilk imza için kayıtlı bir iPhone ister. developer.apple.com > Devices > artı ile telefonunun UDID'sini ekle. UDID, telefonu Windows'ta Apple Devices uygulamasına bağlayıp seri numarasına tıklayınca görünür |
+| `Your team has no devices` | Apple bu imza için en az bir kayıtlı iPhone ister; yeni hesapta yoktur, bu yüzden yüklemeden önce ekle. developer.apple.com > Devices > artı ile telefonunun UDID'sini ekle. UDID, telefonu Windows'ta Apple Devices uygulamasına bağlayıp seri numarasına tıklayınca görünür |
+| `already has an Apple Development signing certificate` ya da `private key is not installed` | Her yükleme yeni bir Mac'te yapılır, eski sertifikanın anahtarı orada yoktur. developer.apple.com > Certificates > adında "Apple Development" ve "Created via API" geçen satırı aç > **Revoke**, sonra işi yeniden çalıştır. Mağazadaki uygulamaya zarar vermez |
 | `No profiles for ... were found` ya da `Cloud signing permission error` | Anahtarın yetkisi Admin değil, ya da iCloud kutusu işaretlenmemiş |
 | `agreement` geçen bir yazı | App Store Connect > Business: yeni sözleşme onay bekliyor |
 | `bundle version must be higher` | İş akışını yeniden çalıştır, numara artar |

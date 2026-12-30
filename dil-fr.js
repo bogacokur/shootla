@@ -525,7 +525,11 @@ export default {
     geriYukle: 'Restaurer mes achats',
     geriYuklendi: 'Tes achats sont de retour.',
     geriYok: 'Aucun achat à restaurer.',
-    geriIptal: 'Restauration annulée.',
+    geriIptal: 'La restauration n’a pas abouti.',
+    yedekSor: 'Ta sauvegarde est plus avancée : {n} matchs. Remplacer celle d’ici ?',
+    yedekEvet: 'La reprendre',
+    yedekHayir: 'Garder ici',
+    zatenVar: 'Cet achat était déjà ajouté.',
   },
   reklam: {
     sureBitti: 'Temps écoulé',

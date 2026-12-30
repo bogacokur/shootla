@@ -531,7 +531,11 @@ export default {
     geriYukle: 'Restore purchases', // button, two lines fit. max 28
     geriYuklendi: 'Your purchases are restored.', // max 48
     geriYok: 'Nothing to restore.', // max 48
-    geriIptal: 'Restoring was canceled.', // max 48
+    geriIptal: 'Restoring didn’t finish.', // canceled or failed, we cannot tell. max 48
+    yedekSor: 'Your backup is further along: {n} games. Replace what’s on this phone?', // asked before a backup with more games replaces this save. max 100
+    yedekEvet: 'Use backup', // button. max 14
+    yedekHayir: 'Keep this one', // button. max 14
+    zatenVar: 'This purchase was already added.', // the store returned an old purchase again. max 60
   },
   reklam: { // ads, only in the phone app
     sureBitti: 'Time’s up', // card title. max 18

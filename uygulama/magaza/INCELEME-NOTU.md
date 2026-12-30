@@ -11,7 +11,7 @@ Tap Play, pick a mode, then drag back from anywhere on the screen, aim with the 
 
 IN-APP PURCHASES (3 products in this version)
 Home screen > Shop > tap the gem counter at the top right. Three consumable gem packs: 100, 300 and 800 gems. Gems only unlock cosmetic items and court looks. They never make a player stronger. "Restore purchases" is on the same screen.
-To test: buy the 100 gem pack; the gem counter rises by 100. Then open Courts in the Shop and unlock a court with gems.
+To test: buy the 100 gem pack; the gem counter rises by 100. Then open Balls in the Shop and unlock the Champion ball for 20 gems. (Courts cost 250 gems or more, so they need the 300 pack.)
 
 ADS (Google AdMob)
 AdMob reviews and fully enables an app only after it is live on the App Store. During your review ads may therefore not load. The game is built for this: offer buttons stay hidden and nothing blocks play. When ads load, they appear here:

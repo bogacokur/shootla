@@ -100,6 +100,7 @@ jobs:
       - name: Dışarıdan dokunarak aç, oyna, çık, dön (kalırsa iş düşmez)
         if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 12
         env: {DENEYIS: 2}
         run: uygulama/ios/dene.sh dokun -only-testing:AppUITests/ShootlaUITests/testAcilir
       - name: Köprü, yedek, satın alma (uygulamanın içinden)
@@ -184,6 +185,8 @@ jobs:
         working-directory: uygulama
         run: |
           npm ci --no-audit --no-fund && npx cap telemetry off
+          # mağazaya gidecek sürüm: gizlilik ve destek sayfasında doldurulmamış yer kalmasın
+          if [ "$DENEME_REKLAM" != true ]; then node sayfalar/denetle.js || { echo "::error::Gizlilik ya da destek sayfasında eksik var (yukarıdaki liste)"; exit 1; }; fi
           if [ "$DENEME_REKLAM" = true ]; then EK=; else EK=--yayin; fi
           node admob-ayikla.js && node paket.js $EK && node ios-ayar.js && npx cap sync ios && node ios-ayar.js --denetle $EK
       - name: Anahtarı geçici klasöre koy

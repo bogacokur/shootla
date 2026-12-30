@@ -9,7 +9,8 @@ import Security
 /// Hangi kopyanın sağlam olduğuna depo.js karar verir (özet denetimi orada). Burada tek kural var: eski sürüm yeninin üstüne yazılmaz.
 ///
 ///   yaz({anahtar, deger, surum, bulut}) -> {zincir: bool, bulut: bool, surum}
-///   oku({anahtar, bekle}) -> {cihaz, zincir?: {surum, deger}, bulut: [{cihaz, surum, deger, zaman}]}   bekle: bulut boşsa en çok bu kadar ms beklenir
+///   oku({anahtar, bekle}) -> {cihaz, zincirOkundu, zincir?: {surum, deger}, bulut: [{cihaz, surum, deger, zaman}]}   bekle: bulut boşsa en çok bu kadar ms beklenir
+///   zincirOkundu false: Anahtar Zinciri o an okunamadı (boş olduğu bilinmiyor)
 @objc(ShootlaYedekPlugin)
 public class ShootlaYedekPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     public let identifier = "ShootlaYedekPlugin"
@@ -62,7 +63,7 @@ public class ShootlaYedekPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             sira.asyncAfter(deadline: .now() + 0.2) { [self] in buluttanOku(call, anahtar, son: son) }
             return
         }
-        var cevap: [String: Any] = ["cihaz": cihaz(), "bulut": yuvalar]
+        var cevap: [String: Any] = ["cihaz": cihaz(), "bulut": yuvalar, "zincirOkundu": zincir.okunur(anahtar)]
         if let z = zincirdeki(anahtar) {
             cevap["zincir"] = ["surum": z.surum, "deger": z.deger] as [String: Any]
         }
@@ -77,14 +78,21 @@ public class ShootlaYedekPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         return (surum, String(yazi[yazi.index(after: ayrac)...]))
     }
 
-    /// Bu telefonun kimliği: rastgeledir, kimseye gönderilmez, yalnız iCloud'daki yuvayı ayırır
+    /// Bu telefonun kimliği: rastgeledir, kimseye gönderilmez, yalnız iCloud'daki yuvayı ayırır.
+    /// Zincirde yoksa YENİ kimlik üretilir. UserDefaults'taki eskisi kullanılmaz: iPhone yedeğiyle öteki telefona taşınır ve iki telefon aynı yuvaya yazardı.
+    /// UserDefaults yalnız zincir okunamadığında ya da yazılamadığında devreye girer
     private func cihaz() -> String {
-        let ad = "cihaz"
+        let ad = "cihaz", yerel = UserDefaults.standard, yedekAd = "shootla.cihaz"
         if let veri = zincir.oku(ad), let kimlik = String(data: veri, encoding: .utf8), !kimlik.isEmpty { return kimlik }
-        let yerel = UserDefaults.standard
-        let kimlik = yerel.string(forKey: "shootla.cihaz") ?? UUID().uuidString
-        yerel.set(kimlik, forKey: "shootla.cihaz")
-        _ = zincir.yaz(ad, Data(kimlik.utf8))
+        if zincir.okunur(ad) {
+            let yeni = UUID().uuidString
+            if zincir.yaz(ad, Data(yeni.utf8)) {
+                yerel.set(yeni, forKey: yedekAd)
+                return yeni
+            }
+        }
+        let kimlik = yerel.string(forKey: yedekAd) ?? UUID().uuidString
+        yerel.set(kimlik, forKey: yedekAd)
         return kimlik
     }
 
@@ -138,6 +146,12 @@ private struct Zincir {
         var sonuc: CFTypeRef?
         guard SecItemCopyMatching(istek as CFDictionary, &sonuc) == errSecSuccess else { return nil }
         return sonuc as? Data
+    }
+
+    /// Zincir şu an cevap veriyor mu: "kayıt yok" da geçerli bir cevaptır
+    func okunur(_ ad: String) -> Bool {
+        let durum = SecItemCopyMatching(sorgu(ad) as CFDictionary, nil)
+        return durum == errSecSuccess || durum == errSecItemNotFound
     }
 
     func yaz(_ ad: String, _ veri: Data) -> Bool {

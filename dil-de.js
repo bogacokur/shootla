@@ -526,7 +526,11 @@ export default {
     geriYukle: 'Käufe wiederherstellen',
     geriYuklendi: 'Deine Käufe sind wieder da.',
     geriYok: 'Keine Käufe zum Wiederherstellen.',
-    geriIptal: 'Wiederherstellen abgebrochen.',
+    geriIptal: 'Wiederherstellen nicht beendet.',
+    yedekSor: 'Dein Backup ist weiter: {n} Spiele. Soll es diesen Stand ersetzen?',
+    yedekEvet: 'Backup nehmen',
+    yedekHayir: 'Hier bleiben',
+    zatenVar: 'Dieser Kauf war schon da.',
   },
   reklam: {
     sureBitti: 'Zeit ist um',
