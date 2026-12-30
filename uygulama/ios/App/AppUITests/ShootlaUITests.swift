@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Bulut Mac'te koşan küçük duman denemesi: uygulama açılıyor mu, oyun başlıyor mu, kayıt kapanınca duruyor mu. Her adımın ekran görüntüsü sonuç dosyasına girer
@@ -101,5 +102,83 @@ final class ShootlaUITests: XCTestCase {
         let oyunda = dugme("Oyunu duraklat").waitForExistence(timeout: 15)
         resim("7-silip-kurunca")
         XCTAssertTrue(oyunda, "Kayıt zincirden dönmedi")
+    }
+
+    // MARK: - Sayfalar
+
+    private func yaz(_ m: String) { print("SHOOTLA \(m)") }
+
+    /// Ekranda ne olduğunu sonuç dosyasına ve çıktıya yazar (reklam ve mağaza pencereleri bizim değil, adları değişebilir)
+    private func dokum(_ ad: String, _ u: XCUIApplication) {
+        let m = u.debugDescription
+        let ek = XCTAttachment(string: m)
+        ek.name = ad + "-agac"
+        ek.lifetime = .keepAlways
+        add(ek)
+        for s in m.split(separator: "\n") where s.contains("label:") || s.contains("Button") { yaz("agac \(ad): \(s.trimmingCharacters(in: .whitespaces).prefix(170))") }
+    }
+
+    private func elmasSayfasi() {
+        let c = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Elmasların")).firstMatch
+        XCTAssertTrue(c.waitForExistence(timeout: 10), "Elmas sayacı bulunamadı")
+        c.tap()
+        XCTAssertTrue(dugme("Satın almaları geri yükle").waitForExistence(timeout: 10), "Elmas sayfası açılmadı")
+    }
+
+    func testSayfalar() throws {
+        app.launch()
+        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        dugme("Ayarlar").tap()
+        sleep(1)
+        resim("8-ayarlar")
+        dugme("Kapat").tap()
+        elmasSayfasi()
+        sleep(3)
+        resim("9-elmas")
+        dugme("Kapat").tap()
+        dugme("Dükkan").tap()
+        sleep(3)
+        resim("10-dukkan")
+    }
+
+    // MARK: - Gerçek mağaza penceresi (yerel deneme mağazası)
+
+    func testMagazaPenceresi() throws {
+        let m = try SKTestSession(configurationFileNamed: "Shootla")
+        m.resetToDefaultState()
+        m.clearTransactions()
+        m.disableDialogs = false
+        app.launch()
+        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        elmasSayfasi()
+        let fiyat = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS '1,00' OR label CONTAINS '1.00'")).firstMatch
+        let geldi = fiyat.waitForExistence(timeout: 30)
+        resim("11-fiyatlar")
+        XCTAssertTrue(geldi, "Fiyat gelmedi")
+        fiyat.tap()
+        sleep(6)
+        resim("12-magaza-penceresi")
+        let sistem = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        dokum("magaza-sistem", sistem)
+        dokum("magaza-uygulama", app)
+    }
+
+    // MARK: - Reklam (Google'ın deneme reklamı)
+
+    func testReklam() throws {
+        app.launch()
+        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        elmasSayfasi()
+        let izle = dugme("Reklam izle, 1 elmas")
+        let geldi = izle.waitForExistence(timeout: 75)
+        resim("13-reklam-teklifi")
+        XCTAssertTrue(geldi, "Ödüllü deneme reklamı yüklenmedi")
+        izle.tap()
+        sleep(5)
+        resim("14-reklam-acik")
+        dokum("reklam-basi", app)
+        sleep(35)
+        resim("15-reklam-sonu")
+        dokum("reklam-sonu", app)
     }
 }

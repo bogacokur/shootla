@@ -59,38 +59,62 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination "id=$SIM" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= | xcbeautify --renderer github-actions
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/derle.txt" | xcbeautify --renderer github-actions
+          (xcrun simctl spawn "$SIM" log stream --level debug --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/uygulama.txt" 2>&1 &)
       - name: Paket sürümleri kilitteki gibi mi
         run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
       - name: Aç, oyna, kapat, aç
-        working-directory: uygulama/ios/App
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -parallel-testing-enabled NO -skip-testing:AppUITests/ShootlaUITests/testSilipKurunca -resultBundlePath "$RUNNER_TEMP/deneme.xcresult" | xcbeautify --renderer github-actions
+        run: uygulama/ios/dene.sh oyun -only-testing:AppUITests/ShootlaUITests/testAcilir -only-testing:AppUITests/ShootlaUITests/testYatay -only-testing:AppUITests/ShootlaUITests/testKayitDurur
       - name: Uygulamayı sil, yeniden kur, kayıt dönsün
-        working-directory: uygulama/ios/App
+        if: success() || failure()
         run: |
-          set -o pipefail
-          KIMLIK=$(node -p 'require("../../ayar.json").kimlik')
-          xcrun simctl uninstall "$SIM" "$KIMLIK"
-          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -parallel-testing-enabled NO -only-testing:AppUITests/ShootlaUITests/testSilipKurunca -resultBundlePath "$RUNNER_TEMP/silip-kur.xcresult" | xcbeautify --renderer github-actions
+          xcrun simctl uninstall "$SIM" "$(node -p 'require("./uygulama/ayar.json").kimlik')"
+          uygulama/ios/dene.sh silip-kur -only-testing:AppUITests/ShootlaUITests/testSilipKurunca
+      - name: Köprü, yedek, satın alma, reklam (uygulamanın içinden)
+        if: success() || failure()
+        run: uygulama/ios/dene.sh icten -only-testing:AppTests
+      - name: Sayfalar, mağaza penceresi, deneme reklamı
+        if: success() || failure()
+        run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi -only-testing:AppUITests/ShootlaUITests/testReklam
+      - name: Çökme ve sayfa hatası var mı
+        if: success() || failure()
+        run: |
+          grep -aE '\[error\]|JS Eval error|TypeError|ReferenceError|WebContent process|did terminate' "$RUNNER_TEMP/uygulama.txt" | cut -c1-300 | sort | uniq -c | sort -rn | head -40 || true
+          C=$(find ~/Library/Logs/DiagnosticReports -name 'App-*' 2>/dev/null || true); if [ -n "$C" ]; then echo "::error::Uygulama çöktü"; echo "$C"; head -c 6000 $(echo "$C" | head -1); exit 1; fi; echo "çökme yok"
       - name: Ekran görüntülerini çıkar
         if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/resim"
-          for r in deneme silip-kur; do
-            if [ -d "$RUNNER_TEMP/$r.xcresult" ]; then xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$r.xcresult" --output-path "$RUNNER_TEMP/resim/$r" || true; fi
-          done
+        run: uygulama/ios/resim-yaz.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: simulator
           path: |
             ${{ runner.temp }}/resim
-            ${{ runner.temp }}/*.xcresult
+            ${{ runner.temp }}/*.txt
           retention-days: 14
+
+  # Gerçek telefon için imzasız derleme: mağazaya gidecek olanla aynı ayarlar, içi denetlenir
+  arsiv:
+    if: inputs.is != 'magaza'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Oyunu paketle, projeye koy
+        working-directory: uygulama
+        run: npm ci --no-audit --no-fund && npx cap telemetry off && npm run esitle
+      - name: Arşivle (imzasız, Release, gerçek telefon)
+        working-directory: uygulama/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Shootla.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+      - name: Arşivin içini denetle
+        run: uygulama/ios/arsiv-bak.sh "$RUNNER_TEMP/Shootla.xcarchive"
 
   magaza:
     if: github.event_name == 'workflow_dispatch' && inputs.is == 'magaza'
@@ -118,7 +142,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund && npx cap telemetry off
           if [ "$DENEME_REKLAM" = true ]; then EK=; else EK=--yayin; fi
-          node paket.js $EK && node ios-ayar.js && npx cap sync ios && node ios-ayar.js --denetle $EK
+          node admob-ayikla.js && node paket.js $EK && node ios-ayar.js && npx cap sync ios && node ios-ayar.js --denetle $EK
       - name: Anahtarı geçici klasöre koy
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}

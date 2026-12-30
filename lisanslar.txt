@@ -4,8 +4,7 @@ SHOOTLA: OPEN SOURCE LICENSES
 - Titan One (font): SIL Open Font License 1.1, github.com/google/fonts
 - Capacitor: core, ios, android: MIT, github.com/ionic-team/capacitor
 - Capacitor: preferences, haptics, share, app: MIT, github.com/ionic-team/capacitor-plugins
-- @capacitor-community/admob: MIT, github.com/capacitor-community/admob
-- WebView Native UI Engine: MIT, github.com/webview-native-ui/engine
+- @capacitor-community/admob: MIT, github.com/capacitor-community/admob (native ads part removed, see uygulama/admob-ayikla.js)
 - @capgo/native-purchases: Mozilla Public License 2.0, github.com/Cap-go/capacitor-native-purchases
 - Google Mobile Ads SDK, Google User Messaging Platform SDK: Google terms apply
 - Apache Cordova (compatibility layer inside Capacitor iOS): Apache License 2.0
@@ -206,36 +205,6 @@ MIT, github.com/capacitor-community/admob
 MIT License
 
 Copyright (c) 2021 Capacitor Community
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-========================================
-WebView Native UI Engine
-MIT, github.com/webview-native-ui/engine
-========================================
-
-Contains miniz_oxide (MIT), simd-adler32 (MIT) and the Rust standard library (MIT or Apache-2.0); their notices are included in the app bundle (NativeUIPngLicenses).
-
-MIT License
-
-Copyright (c) 2026 Masahiko Sakakibara
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

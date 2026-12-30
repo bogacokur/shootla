@@ -10,8 +10,8 @@ function simgeBak(f) { const b = fs.readFileSync(f); if (b.toString('latin1', 1,
 if (!process.argv.includes('--denetle')) {
   const yaz = (m, r, y, n) => { const L = m.match(r) || []; if (L.length != n) { console.error(`project.pbxproj: ${r} ${L.length} kez, ${n} olmalı`); process.exit(1); } return m.replace(r, y); };
   let p = oku(PBX);
-  p = yaz(p, /PRODUCT_BUNDLE_IDENTIFIER = (?![^;]*\.uitests;)[^;]+;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${A.kimlik};`, 2); p = yaz(p, /PRODUCT_BUNDLE_IDENTIFIER = [^;]*\.uitests;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${A.kimlik}.uitests;`, 2);
-  p = yaz(p, /MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${A.surum};`, 4); p = yaz(p, /CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${A.yapi};`, 4); fs.writeFileSync(PBX, p);
+  p = yaz(p, /PRODUCT_BUNDLE_IDENTIFIER = (?![^;]*\.(?:uitests|ictest);)[^;]+;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${A.kimlik};`, 2); p = yaz(p, /PRODUCT_BUNDLE_IDENTIFIER = [^;]*\.uitests;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${A.kimlik}.uitests;`, 2); p = yaz(p, /PRODUCT_BUNDLE_IDENTIFIER = [^;]*\.ictest;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${A.kimlik}.ictest;`, 2);
+  p = yaz(p, /MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${A.surum};`, 6); p = yaz(p, /CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${A.yapi};`, 6); fs.writeFileSync(PBX, p);
   const i = plist.parse(oku(INFO)); i.CFBundleDisplayName = A.ad; i.GADApplicationIdentifier = A.reklam.ios.uygulama; i.SKAdNetworkItems = SKA.map(k => ({SKAdNetworkIdentifier: k})); fs.writeFileSync(INFO, plist.build(i, {indent: '\t'}) + '\n');
   if (fs.existsSync(KAYNAK)) { const h = simgeBak(KAYNAK); if (h) hata.push('magaza/simge-1024.png: ' + h); else fs.copyFileSync(KAYNAK, SIMGE); } else uyari.push('magaza/simge-1024.png yok, Capacitor\'ın hazır simgesi duruyor');
 } else {
@@ -21,6 +21,8 @@ if (!process.argv.includes('--denetle')) {
   for (const l of ['en', 'tr', 'de', 'es', 'fr', 'pt']) bak(var_(path.join(APP, `App/${l}.lproj/InfoPlist.strings`)), l + ' InfoPlist.strings yok');
   bak(var_(path.join(G, 'index.html')) && oku(path.join(G, 'index.html')).includes('acilis.js'), 'oyun projeye kopyalanmamış: cap sync'); bak(var_(path.join(G, 'kayit.js')) && oku(path.join(G, 'kayit.js')).includes('DENEME = false'), 'projedeki oyun deneme sürümü');
   const c = path.join(APP, 'App/capacitor.config.json'); if (var_(c)) { const k = JSON.parse(oku(c)); bak(!k.server?.url, 'capacitor uzak adrese bağlı'); bak(k.plugins?.NativePurchases?.autoFinishTransactions === false, 'satın alma işlemleri kayıttan önce kapanabilir (autoFinishTransactions)'); for (const e of ['AdMobPlugin', 'AppPlugin', 'HapticsPlugin', 'PreferencesPlugin', 'SharePlugin', 'NativePurchasesPlugin']) bak(k.packageClassList?.includes(e), e + ' kayıtlı değil'); } else hata.push('capacitor.config.json yok: cap sync');
+  const AD = path.join(__dirname, 'node_modules/@capacitor-community/admob'), KILIT = path.join(APP, 'App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved');
+  bak(!/webview-native-ui/.test(oku(path.join(AD, 'Package.swift'))) && !var_(path.join(AD, 'ios/Sources/AdMobPlugin/NativeAds')), 'AdMob eklentisi ayıklanmamış: node admob-ayikla.js'); bak(!oku(KILIT).includes('webview-native-ui'), 'Package.resolved içinde WebView Native UI Engine var');
   if (YAYINDA) { bak(!A.reklam.ios.uygulama.startsWith('ca-app-pub-3940256099942544'), 'reklam kimliği hala Google\'ın deneme kimliği'); bak(var_(KAYNAK) && !simgeBak(KAYNAK) && fs.readFileSync(KAYNAK).equals(fs.readFileSync(SIMGE)), 'simge yerine konmamış'); }
 }
 for (const u of uyari) console.log('uyarı: ' + u); if (hata.length) { console.error('IOS DURDU:\n  ' + hata.join('\n  ')); process.exit(1); } console.log(process.argv.includes('--denetle') ? 'iOS projesi tamam' : `iOS projesi güncellendi: ${A.kimlik} ${A.surum} (${A.yapi})`);

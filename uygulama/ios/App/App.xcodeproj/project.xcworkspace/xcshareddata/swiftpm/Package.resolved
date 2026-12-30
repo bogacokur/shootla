@@ -1,15 +1,6 @@
 {
   "pins": [
     {
-      "identity": "engine",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/webview-native-ui/engine.git",
-      "state": {
-        "revision": "d3b951e088f517fef98634f44916f0343b92826e",
-        "version": "1.2.3"
-      }
-    },
-    {
       "identity": "swift-package-manager-google-mobile-ads",
       "kind": "remoteSourceControl",
       "location": "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
