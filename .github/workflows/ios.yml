@@ -39,11 +39,12 @@ jobs:
       matrix:
         # magaza: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
         include:
-          - {bolum: oyun, ios: '', makine: macos-26-intel}
-          - {bolum: magaza, ios: '26.2', makine: macos-26}
-          - {bolum: reklam, ios: '26.2', makine: macos-26}
+          - {bolum: oyun, ios: '', makine: macos-26-intel, xcode: ''}
+          - {bolum: magaza, ios: '26.2', makine: macos-15, xcode: /Applications/Xcode_26.2.app}
+          - {bolum: reklam, ios: '26.2', makine: macos-15, xcode: /Applications/Xcode_26.2.app}
     env:
       IOS: ${{ matrix.ios }}
+      XC: ${{ matrix.xcode }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,6 +55,7 @@ jobs:
         run: npm ci --no-audit --no-fund && npx cap telemetry off && npm run esitle
       - name: Simülatör seç
         run: |
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version
           SIM=$(xcrun simctl list devices available -j | node -e '
             const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices, L = [];
