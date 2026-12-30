@@ -143,14 +143,15 @@ final class ShootlaUITests: XCTestCase {
 
     /// Bizim olmayan pencerede (mağaza, izin, reklam) adı bunlardan biri olan ilk düğme
     private func bul(_ adlar: [String], _ yerler: [XCUIApplication], sn: Int) -> XCUIElement? {
-        let k = NSCompoundPredicate(orPredicateWithSubpredicates: adlar.map { NSPredicate(format: "label ==[c] %@", $0) })
-        for _ in 0..<max(1, sn / 2) {
+        let k = NSCompoundPredicate(orPredicateWithSubpredicates: adlar.map { NSPredicate(format: "label ==[c] %@", $0) }), son = Date().addingTimeInterval(Double(sn))
+        repeat {
             for y in yerler {
-                let b = y.descendants(matching: .any).matching(k).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
-                if let b { return b }
+                let b = y.buttons.matching(k).firstMatch
+                if b.waitForExistence(timeout: 2) { return b }
+                let d = y.descendants(matching: .any).matching(k).firstMatch
+                if d.exists { return d }
             }
-            sleep(2)
-        }
+        } while Date() < son
         return nil
     }
 
@@ -201,29 +202,12 @@ final class ShootlaUITests: XCTestCase {
         XCTAssertTrue(alindi, "Alınan elmas yazılmadı")
     }
 
-    // MARK: - Reklam (Google'ın deneme reklamı), oyuncunun yolundan: maç, ana sayfa, izinler, elmas sayfası
+    // MARK: - Reklam (Google'ın deneme reklamı): izinler, elmas sayfası, yarıda kapatma, sonuna kadar izleme
 
     func testReklam() throws {
+        // önce AppTests test7BirMacBitti koşar: izinler ancak ilk maçtan sonra sorulur
         app.launch()
-        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
-        dugme("Oyna").tap()
-        XCTAssertTrue(dugme("Son Saniye").waitForExistence(timeout: 15))
-        dugme("Son Saniye").tap()
-        if dugme("Başla").waitForExistence(timeout: 5) { dugme("Başla").tap() }
-        XCTAssertTrue(dugme("Oyunu duraklat").waitForExistence(timeout: 20))
-        // saat ilk şutla başlar; birkaç şut at, süre bitsin
-        let ev = dugme("Ana sayfa")
-        for _ in 0..<40 where !(ev.exists && ev.isHittable) {
-            let t = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.68))
-            t.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.88)))
-            sleep(3)
-            if let g = [dugme("Sonuca geç")].first(where: { $0.exists && $0.isHittable }) { resim("13a-teklif"); g.tap() }
-        }
-        resim("13b-mac-sonu")
-        XCTAssertTrue(ev.exists, "Maç bitmedi")
-        ev.tap()
-
-        sleep(12)
+        sleep(30)
         resim("13c-onay-formu")
         dokum("onay-formu", app)
         let onay = bul(["Consent", "Onaylıyorum", "İzin ver", "İzin veriyorum", "Kabul et", "Kabul ediyorum", "Onay ver", "Accept", "Accept all"], [app], sn: 20)
@@ -238,6 +222,7 @@ final class ShootlaUITests: XCTestCase {
         } else { yaz("izleme izni çıkmadı") }
         sleep(3)
 
+        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 60))
         elmasSayfasi()
         let izle = dugme("Reklam izle, 1 elmas")
         let geldi = izle.waitForExistence(timeout: 90)

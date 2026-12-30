@@ -11,7 +11,7 @@ Depoya her değişiklik gelince "iOS" iş akışı çalışır:
 - gerçek telefon için de imzasız derler, içini denetler,
 - ekran görüntülerini saklar.
 
-Sonucu görmek için: GitHub'da depo > **Actions** > **iOS** > en üstteki satır. Yeşil tik iyi demektir. Ekran görüntüleri sayfanın altındaki **simulator-oyun** ve **simulator-para** dosyalarında.
+Sonucu görmek için: GitHub'da depo > **Actions** > **iOS** > en üstteki satır. Yeşil tik iyi demektir. Ekran görüntüleri sayfanın altındaki **simulator-** ile başlayan dosyalarında.
 
 Bu adım için hesap ya da para gerekmez.
 

@@ -37,10 +37,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # para: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
+        # magaza: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
         include:
           - {bolum: oyun, ios: ''}
-          - {bolum: para, ios: '26.2'}
+          - {bolum: magaza, ios: '26.2'}
+          - {bolum: reklam, ios: '26.2'}
     env:
       IOS: ${{ matrix.ios }}
     steps:
@@ -72,6 +73,8 @@ jobs:
         run: |
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
+          # yeni açılan simülatör dakikalarca arka işlerini yapar; o sırada başlayan denemeler zaman aşımına uğruyor
+          for i in $(seq 60); do Y=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "yük $Y"; [ "$Y" -lt 6 ] && [ "$i" -gt 3 ] && break; sleep 10; done
           (xcrun simctl spawn "$SIM" log stream --level debug --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/uygulama.txt" 2>&1 &)
       - name: Paket sürümleri kilitteki gibi mi
         run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
@@ -87,14 +90,18 @@ jobs:
         if: matrix.bolum == 'oyun' && !cancelled()
         run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar
       - name: Köprü, yedek, satın alma (uygulamanın içinden)
-        if: matrix.bolum == 'para'
-        run: uygulama/ios/dene.sh icten -only-testing:AppTests
+        if: matrix.bolum == 'magaza'
+        run: |
+          uygulama/ios/dene.sh icten -only-testing:AppTests && exit 0
+          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "storekitd"' | grep -iE 'error|fail|storekit' | cut -c1-260 | tail -40; exit 1
       - name: Mağaza penceresi
-        if: matrix.bolum == 'para' && !cancelled()
-        run: uygulama/ios/dene.sh magaza -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi
+        if: matrix.bolum == 'magaza' && !cancelled()
+        run: uygulama/ios/dene.sh pencere -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi
       - name: Deneme reklamı
-        if: matrix.bolum == 'para' && !cancelled()
-        run: uygulama/ios/dene.sh reklam -only-testing:AppUITests/ShootlaUITests/testReklam
+        if: matrix.bolum == 'reklam'
+        run: |
+          uygulama/ios/dene.sh mac -only-testing:AppTests/ShootlaIcTest/test7BirMacBitti
+          uygulama/ios/dene.sh reklam -only-testing:AppUITests/ShootlaUITests/testReklam
       - name: Çökme ve sayfa hatası var mı
         if: '!cancelled()'
         run: |

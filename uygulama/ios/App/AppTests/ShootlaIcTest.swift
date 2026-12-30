@@ -227,4 +227,13 @@ final class ShootlaIcTest: XCTestCase {
         let uygun = try await js("const b = (await import('/reklam.js')).bak(); return b.izin.canRequestAds || !b.odullu && !b.gecis ? 'evet' : 'hayir';")
         XCTAssertEqual(uygun, "evet", "Onaydan önce reklam yüklenmiş")
     }
+
+    /// Reklam denemesinin ön hazırlığı: bir maç bitmiş sayılır, böylece uygulama açılınca izinler sorulur (kendi başına bir şey denemez)
+    func test7BirMacBitti() async throws {
+        try await js("const r = await import('/reklam.js'); if (!r.bak().d.mac) r.macSonu(false, () => {}); return '';")
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let n = try await js("return String((await import('/reklam.js')).bak().d.mac);")
+        yaz("biten maç: \(n)")
+        XCTAssertNotEqual(n, "0")
+    }
 }
