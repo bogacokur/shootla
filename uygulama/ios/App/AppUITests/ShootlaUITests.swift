@@ -172,9 +172,10 @@ final class ShootlaUITests: XCTestCase {
         let m = try SKTestSession(configurationFileNamed: "Shootla")
         m.resetToDefaultState()       // işlemler silinmez: numaralar baştan başlarsa oyun onları "zaten verilmiş" sayar
         m.disableDialogs = false
-        let ilk = m.allTransactions().filter { $0.state != .failed }.count
         app.launch()
         XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
+        sleep(15)      // sayfa ilk saniyelerde ağırdır, dokunuş zaman aşımına uğramasın
+        let ilk = m.allTransactions().filter { $0.state != .failed }.count
         elmasSayfasi()
         let fiyat = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS '1,00' OR label CONTAINS '1.00'")).firstMatch
         let geldi = fiyat.waitForExistence(timeout: 40)

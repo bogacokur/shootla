@@ -31,20 +31,22 @@ env:
 
 jobs:
   dene:
+    name: dene (${{ matrix.bolum }})
     if: inputs.is != 'magaza'
-    runs-on: ${{ matrix.makine }}
+    runs-on: macos-26-intel      # macos-26 ve macos-15 (arm) sırası çok uzun: 2026-12-30'da 7-15 dakikada makine gelmedi
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
         # magaza: iOS 26.5 simülatöründe Apple'ın yerel deneme mağazası komut satırından çalışmıyor (developer.apple.com/forums/thread/826971), 26.2 kullanılır
         include:
-          - {bolum: oyun, ios: '', makine: macos-26-intel, xcode: ''}
-          - {bolum: magaza, ios: '26.2', makine: macos-15, xcode: /Applications/Xcode_26.2.app}
-          - {bolum: reklam, ios: '26.2', makine: macos-15, xcode: /Applications/Xcode_26.2.app}
+          - {bolum: oyun, ios: '', cihaz: ''}
+          # bu makinede ekran kartı yok, küçük ekran denemeleri üç kat hafifletir
+          - {bolum: magaza, ios: '26.2', cihaz: iPhone SE}
+          - {bolum: reklam, ios: '26.2', cihaz: iPhone SE}
     env:
       IOS: ${{ matrix.ios }}
-      XC: ${{ matrix.xcode }}
+      CIHAZ: ${{ matrix.cihaz }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,12 +57,11 @@ jobs:
         run: npm ci --no-audit --no-fund && npx cap telemetry off && npm run esitle
       - name: Simülatör seç
         run: |
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version
           SIM=$(xcrun simctl list devices available -j | node -e '
             const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices, L = [];
             for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (/^iPhone/.test(c.name)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
-            const W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);')
+            const C = process.env.CIHAZ, W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || (C && b[1].startsWith(C)) - (C && a[1].startsWith(C)) || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);')
           echo "SIM=$SIM" >> "$GITHUB_ENV"
       - name: Google paketlerini indir
         working-directory: uygulama/ios/App
