@@ -3,7 +3,11 @@ on: {push: {branches: [bulut-deneme]}}
 permissions: {contents: read}
 jobs:
   dene:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - run: xcodebuild -version; xcrun simctl list devices available | head -30; swift --version; node -v; ls /Applications | grep Xcode
