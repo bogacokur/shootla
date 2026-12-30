@@ -42,8 +42,8 @@ jobs:
         include:
           - {bolum: oyun, ios: '', cihaz: ''}
           # bu makinede ekran kartı yok, küçük ekran denemeleri üç kat hafifletir
-          - {bolum: magaza, ios: '26.2', cihaz: iPhone SE}
-          - {bolum: reklam, ios: '26.2', cihaz: iPhone SE}
+          - {bolum: magaza, ios: '26.2', cihaz: iPhone 16e}
+          - {bolum: reklam, ios: '26.2', cihaz: iPhone 16e}
     env:
       IOS: ${{ matrix.ios }}
       CIHAZ: ${{ matrix.cihaz }}
@@ -100,7 +100,7 @@ jobs:
       - name: Köprü, yedek, satın alma (uygulamanın içinden)
         if: matrix.bolum == 'magaza'
         run: |
-          uygulama/ios/dene.sh icten -only-testing:AppTests && exit 0
+          uygulama/ios/dene.sh icten -only-testing:AppTests -skip-testing:AppTests/ShootlaIcTest/testReklamUctanUca && exit 0
           xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "storekitd"' | grep -iE 'error|fail' | grep -v apsd | cut -c1-260 | tail -40; exit 1
       - name: Mağaza penceresi
         if: matrix.bolum == 'magaza' && !cancelled() && steps.derle.outcome == 'success'
@@ -108,8 +108,11 @@ jobs:
       - name: Deneme reklamı
         if: matrix.bolum == 'reklam'
         run: |
-          uygulama/ios/dene.sh mac -only-testing:AppTests/ShootlaIcTest/test7BirMacBitti
-          uygulama/ios/dene.sh reklam -only-testing:AppUITests/ShootlaUITests/testReklam
+          # izleme izni penceresi sistemindir, içerden basılamaz: bu geçici simülatörde izin önceden verilir
+          T=~/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/TCC/TCC.db; K=$(node -p 'require("./uygulama/ayar.json").kimlik')
+          sqlite3 "$T" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceUserTracking', '$K', 0, 2, 2, 1, 0);" || echo "::warning::izleme izni önceden verilemedi"
+          xcrun simctl spawn "$SIM" launchctl kickstart -k system/com.apple.tccd || true
+          uygulama/ios/dene.sh reklam -only-testing:AppTests/ShootlaIcTest/testReklamUctanUca
       - name: Çökme ve sayfa hatası var mı
         if: '!cancelled()'
         run: |

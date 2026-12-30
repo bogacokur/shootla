@@ -66,7 +66,7 @@ final class ShootlaIcTest: XCTestCase {
     }
 
     private func resim(_ ad: String) {
-        guard let p = sayfa.window else { return }
+        guard let p = pencereler().last(where: { $0.rootViewController?.presentedViewController != nil }) ?? sayfa.window else { return }
         let ek = XCTAttachment(image: UIGraphicsImageRenderer(bounds: p.bounds).image { _ in p.drawHierarchy(in: p.bounds, afterScreenUpdates: true) })
         ek.name = ad
         ek.lifetime = .keepAlways
@@ -230,12 +230,126 @@ final class ShootlaIcTest: XCTestCase {
         XCTAssertEqual(uygun, "evet", "Onaydan önce reklam yüklenmiş")
     }
 
-    /// Reklam denemesinin ön hazırlığı: bir maç bitmiş sayılır, böylece uygulama açılınca izinler sorulur (kendi başına bir şey denemez)
-    func test7BirMacBitti() async throws {
+    // MARK: - Reklam, uçtan uca (Google'ın deneme kimliği). Ayrı işte koşar
+
+    private func pencereler() -> [UIWindow] {
+        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.filter { !$0.isHidden }
+    }
+
+    private func hepsi(_ g: UIView) -> [UIView] { return [g] + g.subviews.flatMap { hepsi($0) } }
+
+    /// Oyunun sayfası dışında ekranda duran sayfalar: Google'ın izin formu ya da reklam
+    private func baskaSayfalar() -> [WKWebView] {
+        return pencereler().flatMap { hepsi($0) }.compactMap { $0 as? WKWebView }.filter { $0 !== sayfa && $0.bounds.width > 100 && $0.window != nil && !$0.isHidden && $0.alpha > 0 }
+    }
+
+    /// Adı verilen kalıba uyan düğmeye basar, basılanın adını döndürür. Önce telefonun kendi düğmeleri, sonra sayfaların içi
+    private func bas(_ kalip: String) async -> String? {
+        for g in pencereler().flatMap({ hepsi($0) }) where !g.isHidden && g.window != nil && !hepsi(sayfa).contains(g) {
+            let ad = [g.accessibilityLabel, g.accessibilityIdentifier, (g as? UIButton)?.currentTitle].compactMap { $0 }.joined(separator: " ")
+            if ad.range(of: kalip, options: [.regularExpression, .caseInsensitive]) == nil { continue }
+            if let d = g as? UIControl { d.sendActions(for: .touchUpInside); return "telefon düğmesi: \(ad)" }
+            if g.accessibilityActivate() { return "telefon parçası: \(ad)" }
+        }
+        for w in baskaSayfalar() {
+            let c = try? await w.callAsyncJavaScript("""
+            const r = new RegExp(k, 'i'), L = [...document.querySelectorAll('button, a, [role=button], [aria-label], [id*=close], [class*=close]')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && getComputedStyle(e).visibility != 'hidden'; });
+            const e = L.find(e => r.test([e.getAttribute('aria-label'), e.id, (e.textContent || '').trim().slice(0, 40)].filter(Boolean).join(' '))); if (!e) return ''; e.click(); return (e.getAttribute('aria-label') || e.textContent.trim() || e.id).slice(0, 60);
+            """, arguments: ["k": kalip], in: nil, contentWorld: .page) as? String
+            if let c, !c.isEmpty { return "sayfa düğmesi: \(c)" }
+        }
+        return nil
+    }
+
+    /// Reklam ve izin pencereleri bizim değil: içinde ne olduğunu yazar
+    private func dokum(_ ad: String) async {
+        for p in pencereler() {
+            var c = p.rootViewController, yol: [String] = []
+            while let v = c { yol.append(String(describing: type(of: v))); c = v.presentedViewController }
+            yaz("\(ad) pencere: \(type(of: p)) \(yol.joined(separator: " > "))")
+            for g in hepsi(p) where !hepsi(sayfa).contains(g) && (g is UIControl || g.accessibilityLabel != nil || g.accessibilityIdentifier != nil) {
+                yaz("\(ad) parça: \(type(of: g)) \(g.frame) \(g.accessibilityLabel ?? "") \(g.accessibilityIdentifier ?? "")")
+            }
+        }
+        for w in baskaSayfalar() {
+            let m = try? await w.evaluateJavaScript("location.href.slice(0, 80) + ' | ' + [...document.querySelectorAll('button, a, [role=button], [aria-label], iframe, video, [id*=close]')].slice(0, 25).map(e => e.tagName + '#' + e.id + ' ' + (e.getAttribute('aria-label') || (e.textContent || '').trim().slice(0, 30))).join(' ; ')") as? String
+            yaz("\(ad) sayfa: \(w.frame) \(m ?? "okunamadı")")
+        }
+    }
+
+    private func reklamAcik() -> Bool {
+        return pencereler().contains { ($0.rootViewController?.presentedViewController) != nil }
+    }
+
+    /// Elmas sayfasından reklamı açar; görünene kadar bekler
+    private func reklamiAc() async throws -> Bool {
+        guard try await bekle(90, "(await import('/reklam.js')).bak().odullu && !document.getElementById('satReklam').hidden && !document.getElementById('satReklam').disabled") else { return false }
+        try await js("document.getElementById('satReklam').click(); return '';")
+        for _ in 0..<30 {
+            if reklamAcik() { return true }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        return false
+    }
+
+    /// İzleme izni iş akışında önceden verilir (sistem penceresine uygulamanın içinden basılamaz)
+    func testReklamUctanUca() async throws {
         try await js("const r = await import('/reklam.js'); if (!r.bak().d.mac) r.macSonu(false, () => {}); return '';")
-        try await Task.sleep(nanoseconds: 1_500_000_000)
-        let n = try await js("return String((await import('/reklam.js')).bak().d.mac);")
-        yaz("biten maç: \(n)")
-        XCTAssertNotEqual(n, "0")
+        // 1. izinler: ilk maçtan sonra, ana sayfa sakinken kendiliğinden sorulur
+        var tamam = false
+        for i in 0..<60 where !tamam {
+            try await Task.sleep(nanoseconds: 1_500_000_000)
+            if reklamAcik() {
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                resim("30-izin-\(i)")
+                await dokum("izin")
+                yaz("izin ekranı, basılan: \(await bas("^(continue|consent|devam( et)?|izin ver|onaylıyorum|kabul et|accept( all)?)\\b") ?? "yok")")
+            }
+            tamam = try await js("const b = (await import('/reklam.js')).bak(); return b.izin?.canRequestAds && !b.acik ? 'evet' : 'hayir';") == "evet"
+        }
+        try await bildir("izinden sonra", "return (await import('/reklam.js')).bak();")
+        XCTAssertTrue(tamam, "İzin adımı bitmedi")
+
+        // 2. sonuna kadar izle: 1 elmas
+        try await js("(await import('/satis.js')).satisAc(); return '';")
+        let once = try await elmas()
+        let acildi = try await reklamiAc()
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        resim("31-reklam-acik")
+        await dokum("reklam-basi")
+        XCTAssertTrue(acildi, "Ödüllü deneme reklamı açılmadı")
+        let acikken = try await elmas()
+        XCTAssertEqual(acikken, once, "Reklam bitmeden elmas verildi")
+        try await Task.sleep(nanoseconds: 40_000_000_000)
+        resim("32-reklam-sonu")
+        await dokum("reklam-sonu")
+        for _ in 0..<20 where reklamAcik() {
+            yaz("reklam sonu, basılan: \(await bas("close|kapat|dismiss|^x$") ?? "yok")")
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+        resim("33-reklamdan-sonra")
+        let kapandi = !reklamAcik()
+        let sonra = try await elmas()
+        yaz("sonuna kadar izlenen reklam: elmas \(once) -> \(sonra)")
+        try await bildir("reklamdan sonra yazan", "return document.getElementById('satNot').textContent;")
+        XCTAssertTrue(kapandi, "Reklam kapanmadı")
+        XCTAssertEqual(sonra, once + 1)
+
+        // 3. yarıda kapat: elmas yok
+        let ikinci = try await reklamiAc()
+        XCTAssertTrue(ikinci, "İkinci reklam açılmadı")
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+        for _ in 0..<8 where reklamAcik() {
+            yaz("yarıda, basılan: \(await bas("close|kapat|dismiss|^x$") ?? "yok")")
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            await dokum("yarida")
+        }
+        resim("34-yarida")
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let yarida = try await elmas()
+        try await bildir("yarıda kapatınca yazan", "return document.getElementById('satNot').textContent;")
+        yaz("yarıda kapatılan reklam: elmas \(sonra) -> \(yarida)")
+        XCTAssertFalse(reklamAcik(), "İkinci reklam kapanmadı")
+        XCTAssertEqual(yarida, sonra)
     }
 }
