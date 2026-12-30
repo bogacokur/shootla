@@ -16,6 +16,7 @@ import {YEREL, ORTAM, eklenti} from './kopru.js';
 import {YAYIN} from './yayin.js';
 import {kaydet} from './sekme.js';
 import {t} from './dil.js';
+import * as Sayac from './sayac.js';
 
 /* ---------- kararlar: saf ---------- */
 export const BEDAVA = 2, ARA = 120e3, ELMAS_GUN = 3, UZAT = 10, OMUR = 55 * 60e3;
@@ -128,9 +129,11 @@ export async function gizlilikAc() {
 
 /* ---------- oyunun sorduğu ---------- */
 export const teklifVar = o => !!P && teklifOlur(o) && hazirMi('odullu');
+/** Maç sonu reklamı yarım saniye sonra açılır: oyundan ya da "istemem" düğmesinden kalkan parmak yanlışlıkla reklama dokunmasın. O arada altındaki düğmeler de çalışmaz */
+function nefes(f) { const o = document.createElement('div'); o.id = 'reklamNefes'; o.style.cssText = 'position:fixed;inset:0;z-index:9999;touch-action:none'; document.body.append(o); setTimeout(() => { o.remove(); f(); }, 500); }
 export function macSonu(uzatildi, f) {
-  if (!P) { f(); return; } d.mac++; if (d.son > Date.now()) d.son = Date.now(); yaz(); tazele();   // ileri alınmış saat geri gelince reklam sonsuza dek susmasın
-  if (macSonuOlur(d, {reklamsiz: I.reklamsiz(), uzatildi, simdi: Date.now()}) && hazirMi('gecis')) goster('gecis').then(f);
+  if (!P) { f(); return; } Sayac.mac(); d.mac++; if (d.son > Date.now()) d.son = Date.now(); yaz(); tazele();   // ileri alınmış saat geri gelince reklam sonsuza dek susmasın
+  if (macSonuOlur(d, {reklamsiz: I.reklamsiz(), uzatildi, simdi: Date.now()}) && hazirMi('gecis')) nefes(() => document.hidden ? f() : goster('gecis').then(f));
   else { f(); if (d.mac > BEDAVA) izinSor(); }      // ana sayfaya hiç dönmeyen oyuncuya izin, sonuç kartı açıkken sorulur
 }
 const gunDuzelt = () => { const e = elmasGun(d.elmas, gunu()); if (e !== d.elmas) { d.elmas = e; yaz(); } };
@@ -149,17 +152,17 @@ function kartCiz() {
 }
 export function teklifAc() {
   return new Promise(coz => {
-    const bitti = v => { if (!karar) return; karar = null; kart.hidden = true; coz(v); }, acildi = performance.now();
+    const bitti = v => { if (!karar) return; karar = null; kart.hidden = true; if (v) Sayac.tamam(); coz(v); }, acildi = performance.now();
     karar = async evet => {
       if (acik || performance.now() - acildi < 350) return; if (!evet) { bitti(false); return; }      // son şutun parmağı düğmeye basmasın
       kart.hidden = true; const s = await goster('odullu'); if (s == 'olmadi') { durum = 'olmadi'; kartCiz(); kart.hidden = false; } else bitti(s == 'odul');
     };
-    durum = ''; kartCiz(); kart.hidden = false;
+    durum = ''; kartCiz(); kart.hidden = false; Sayac.teklif();
   });
 }
 /** Klavye: evet | hayır */
 export const teklifTus = evet => { if (!kart?.hidden) karar?.(evet && !durum); };
-export function dilYenile() { if (kart && !kart.hidden) kartCiz(); const g = document.getElementById('ayarGizli'); if (g) g.textContent = t('reklam.gizlilik'); }
+export function dilYenile() { if (kart && !kart.hidden) kartCiz(); const g = document.getElementById('ayarGizli'); if (g) g.textContent = t('reklam.gizlilik'); Sayac.dilYenile(); }
 
 export function reklamKur(iste) {
   if (!YEREL) return; I = iste; P = eklenti('AdMob'); if (!P) return; try { d = topla(JSON.parse(localStorage.getItem(DEPO))); } catch {}
@@ -167,6 +170,8 @@ export function reklamKur(iste) {
   ortu = document.createElement('div'); ortu.id = 'izinPerde'; ortu.className = 'ortu'; ortu.hidden = true; ortu.innerHTML = '<b class="kon"></b>'; document.body.append(ortu);
   kart.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); karar?.(b.id == 'tekIzle'); } });
   const g = document.createElement('button'); g.id = 'ayarGizli'; g.className = 'ikinci'; g.hidden = true; g.textContent = t('reklam.gizlilik'); document.getElementById('ayarNasil').parentElement.before(g); g.addEventListener('click', () => { g.blur(); gizlilikAc(); }); reklamDinle(() => { g.hidden = !gizlilikVar(); });
+  let bolge = '';      // sayaç yollamadan önce bölgeyi yeniden sorar (yolculuk). Reklamın kendi izin akışına dokunmaz
+  Sayac.sayacKur({sakin: () => !acik && I.sakin(), bolge: () => bolge || izin?.status || '', bolgeSor: async () => { const s = (await sureli(P.requestConsentInfo({tagForUnderAgeOfConsent: false}), 20))?.status || ''; bolge = s == 'NOT_REQUIRED' ? '' : s; return s; }});
   dinle(); izinBak(); let sakin = 0; setInterval(() => { sakin = soruVar() && I.sakin() ? sakin + 1 : 0; if (sakin >= 2) { sakin = 0; izinSor(); } }, 1000);
   setInterval(tazele, 300e3); addEventListener('online', () => { bakildi = 0; hemen(); tazele(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) tazele(); });
 }

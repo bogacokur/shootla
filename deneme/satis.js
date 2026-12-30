@@ -1,7 +1,7 @@
 // node deneme/satis.js [ekran klasörü] [al | kur] : satın alma. Sahte mağaza (sahte-magaza.js) gerçek eklentinin davranışını taklit eder; gerçek ödeme sınanmaz
 //   Paketlenmiş oyunda koşar (önce: node uygulama/paket.js): kalıcı depo olmadan işlem kapatılmaz. Sahte Preferences sessionStorage'da durur
 process.env.OYUN||=require('path').join(__dirname,'../uygulama/www');
-const {ac}=require('./lib.js'),{magazaKur}=require('./sahte-magaza.js'),{admobKur}=require('./sahte-admob.js');const [K,B='al kur']=process.argv.slice(2);let kotu=0,say=0;
+const {ac}=require('./lib.js'),{magazaKur}=require('./sahte-magaza.js'),{admobKur}=require('./sahte-admob.js');const [K0,B='al kur']=process.argv.slice(2),K=K0=='-'?'':K0;let kotu=0,say=0;
 const T=(m,ok,ek='')=>{say++;if(!ok)kotu++;console.log(ok?'tamam':'HATA ',m,ok?'':JSON.stringify(ek))},G='localStorage.setItem("sonsaniye-gunluk",JSON.stringify({v:1,kart:Math.floor(Date.now()/864e5),n:0}));';
 (async()=>{const x=await ac('',{w:390,h:844,touch:true,kapali:true,init:G+`(${magazaKur})(Object.assign({otomatik:false},JSON.parse(sessionStorage.getItem('m')||'{}')));(${admobKur})(JSON.parse(sessionStorage.getItem('r')||'{}'));SahteEklenti.Preferences={async get({key}){return{value:sessionStorage.getItem('D-'+key)}},async set({key,value}){if(window.bozuk_)throw Error('disk dolu');if(!window.sildi_)sessionStorage.setItem('D-'+key,value)}}`});const {p}=x,d=(f,a)=>p.evaluate(f,a),bek=n=>p.waitForTimeout(n);
 const elmas=()=>d(()=>oyun.form.F.elmas()),kayitli=()=>d(()=>JSON.parse(localStorage.getItem('sonsaniye-forma')||'{}')),acik=()=>d(()=>magaza.d.islem.filter(i=>!i.bitti).length),nott=()=>p.textContent('#satNot');

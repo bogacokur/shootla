@@ -59,6 +59,8 @@ export default {
     gizlilik: 'Privacidade',
     destek: 'Ajuda',
     lisans: 'Licenças',
+    sayacAcik: 'Dados anônimos: sim',
+    sayacKapali: 'Dados anônimos: não',
   },
   olcum: {
     dugme: 'Enviar meus dados',

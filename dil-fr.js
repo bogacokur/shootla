@@ -58,6 +58,8 @@ export default {
     gizlilik: 'Confidentialité',
     destek: 'Aide',
     lisans: 'Licences',
+    sayacAcik: 'Stats anonymes : oui',
+    sayacKapali: 'Stats anonymes : non',
   },
   olcum: {
     dugme: 'Envoyer mes résultats',

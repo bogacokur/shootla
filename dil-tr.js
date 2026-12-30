@@ -57,6 +57,8 @@ export default {
     gizlilik: 'Gizlilik',
     destek: 'Destek',
     lisans: 'Lisanslar',
+    sayacAcik: 'Anonim istatistik: açık',
+    sayacKapali: 'Anonim istatistik: kapalı',
   },
   olcum: {
     dugme: 'Sonucumu gönder',

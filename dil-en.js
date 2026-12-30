@@ -64,6 +64,8 @@ export default {
     gizlilik: 'Privacy', // small text button in the phone app: opens the privacy policy. max 15
     destek: 'Support', // small text button: opens the support page. max 9
     lisans: 'Licenses', // small text button and panel title: open source licenses. max 10
+    sayacAcik: 'Anonymous stats: on', // button in the phone app: a daily total without any name or id is sent. max 28
+    sayacKapali: 'Anonymous stats: off', // same button when switched off. max 28
   },
   olcum: { // trial version only: the player reads and sends a short report
     dugme: 'Send my results', // max 26

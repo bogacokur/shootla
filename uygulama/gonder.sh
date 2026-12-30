@@ -3,7 +3,7 @@
 # Geçmiş gitmez. Sahibine özel belgeler (OZEL) gitmez; kişisel bilgi ya da anahtar bulunursa durur.  Kullanım: uygulama/gonder.sh "ileti" [--kuru]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OZEL=(uygulama/REHBER.md uygulama/SOZLESME.md uygulama/OLCUM-ONERI.md uygulama/magaza/FORM-CEVAPLARI.md)
+OZEL=(uygulama/REHBER.md uygulama/SOZLESME.md uygulama/OLCUM-ONERI.md uygulama/SAYAC-REHBER.md uygulama/magaza/FORM-CEVAPLARI.md)
 [ -z "$(git status --porcelain)" ] || { echo "Önce commit"; exit 1; }
 DEPO=https://github.com/bogacokur/shootla; G=$(mktemp -d); trap 'rm -rf "$G"' EXIT
 git archive HEAD | tar -x -C "$G"
