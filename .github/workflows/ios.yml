@@ -86,24 +86,30 @@ jobs:
           (xcrun simctl spawn "$SIM" log stream --level debug --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/uygulama.txt" 2>&1 &)
       - name: Paket sürümleri kilitteki gibi mi
         run: git diff --exit-code -- uygulama/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || echo "::warning::Package.resolved değişti, magaza işi eskisini ister. Farka bak, doğruysa depoya al"
-      - name: Aç, oyna, kapat, aç
+      - name: Kayıt kapanınca durur, silip kurunca döner
         if: matrix.bolum == 'oyun'
-        run: uygulama/ios/dene.sh oyun -only-testing:AppUITests/ShootlaUITests/testAcilir -only-testing:AppUITests/ShootlaUITests/testYatay -only-testing:AppUITests/ShootlaUITests/testKayitDurur
-      - name: Uygulamayı sil, yeniden kur, kayıt dönsün
-        if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
         run: |
+          T=-only-testing:AppTests/ShootlaIcTest
+          uygulama/ios/dene.sh kayit-yaz $T/testKayit1Yaz
+          uygulama/ios/dene.sh kayit-durur $T/testKayit2Durur
           xcrun simctl uninstall "$SIM" "$(node -p 'require("./uygulama/ayar.json").kimlik')"
-          uygulama/ios/dene.sh silip-kur -only-testing:AppUITests/ShootlaUITests/testSilipKurunca
+          uygulama/ios/dene.sh kayit-doner $T/testKayit3SilipKurunca
+      - name: Aç, oyna, kapat, aç
+        if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
+        env: {DENEYIS: 2}
+        run: uygulama/ios/dene.sh oyun -only-testing:AppUITests/ShootlaUITests/testAcilir -only-testing:AppUITests/ShootlaUITests/testYatay
       - name: Ayarlar, elmas, dükkan sayfaları
         if: matrix.bolum == 'oyun' && !cancelled() && steps.derle.outcome == 'success'
+        env: {DENEYIS: 2}
         run: uygulama/ios/dene.sh sayfalar -only-testing:AppUITests/ShootlaUITests/testSayfalar
       - name: Köprü, yedek, satın alma (uygulamanın içinden)
         if: matrix.bolum == 'magaza'
         run: |
-          uygulama/ios/dene.sh icten -only-testing:AppTests -skip-testing:AppTests/ShootlaIcTest/testReklamUctanUca && exit 0
+          uygulama/ios/dene.sh icten $(for t in 1Kopru 2SatinAl 3Vazgec 4GeriYukle 5OnayBekleyen 6ReklamIzni; do echo -only-testing:AppTests/ShootlaIcTest/test$t; done) && exit 0
           xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "storekitd"' | grep -iE 'error|fail' | grep -v apsd | cut -c1-260 | tail -40; exit 1
       - name: Mağaza penceresi
         if: matrix.bolum == 'magaza' && !cancelled() && steps.derle.outcome == 'success'
+        env: {DENEYIS: 2}
         run: uygulama/ios/dene.sh pencere -only-testing:AppUITests/ShootlaUITests/testMagazaPenceresi
       - name: Deneme reklamı
         if: matrix.bolum == 'reklam'

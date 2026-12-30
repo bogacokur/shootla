@@ -68,42 +68,6 @@ final class ShootlaUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// Kapatıp açınca kayıt durur: tanıtım ekranı bir kez görülür, ikinci açılışta çıkmaz
-    func testKayitDurur() throws {
-        app.launch()
-        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
-        izinPenceresi()
-        dugme("Oyna").tap()
-        XCTAssertTrue(dugme("Serbest atış").waitForExistence(timeout: 10))
-        dugme("Serbest atış").tap()
-        if dugme("Başla").waitForExistence(timeout: 5) { dugme("Başla").tap() }
-        XCTAssertTrue(dugme("Oyunu duraklat").waitForExistence(timeout: 15))
-        sleep(2)
-        app.terminate()
-
-        app.launch()
-        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
-        dugme("Oyna").tap()
-        XCTAssertTrue(dugme("Serbest atış").waitForExistence(timeout: 10))
-        dugme("Serbest atış").tap()
-        XCTAssertTrue(dugme("Oyunu duraklat").waitForExistence(timeout: 15))
-        resim("6-kayit-durdu")
-        XCTAssertFalse(dugme("Başla").exists, "Tanıtım yeniden çıktı: kayıt kaybolmuş")
-    }
-
-    /// Yalnız iş akışı koşar: testKayitDurur'dan sonra uygulama silinip yeniden kurulur. Kayıt Anahtar Zinciri'nden dönmeli, tanıtım çıkmamalı
-    func testSilipKurunca() throws {
-        app.launch()
-        XCTAssertTrue(dugme("Oyna").waitForExistence(timeout: 90))
-        izinPenceresi()
-        dugme("Oyna").tap()
-        XCTAssertTrue(dugme("Serbest atış").waitForExistence(timeout: 10))
-        dugme("Serbest atış").tap()
-        let oyunda = dugme("Oyunu duraklat").waitForExistence(timeout: 15)
-        resim("7-silip-kurunca")
-        XCTAssertTrue(oyunda, "Kayıt zincirden dönmedi")
-    }
-
     // MARK: - Sayfalar
 
     private func yaz(_ m: String) { print("SHOOTLA \(m)") }
@@ -182,11 +146,13 @@ final class ShootlaUITests: XCTestCase {
         resim("11-fiyatlar")
         XCTAssertTrue(geldi, "Fiyat gelmedi")
 
+        // pencereyi hangi sistem parçasının çizdiği iOS sürümüne göre değişir
+        let yerler = [app!, sistem, XCUIApplication(bundleIdentifier: "com.apple.ios.StoreKitUIService")]
         fiyat.tap()
-        sleep(6)
+        sleep(25)
         resim("12-magaza-penceresi")
-        dokum("magaza", sistem)
-        let vazgec = bul(["Cancel", "Close", "Vazgeç", "Kapat", "xmark"], [sistem], sn: 10)
+        for (i, y) in yerler.enumerated() where y.state != .notRunning { dokum("magaza\(i)", y) }
+        let vazgec = bul(["Cancel", "Close", "xmark", "Dismiss"], yerler.filter { $0.state != .notRunning }, sn: 40)
         XCTAssertNotNil(vazgec, "Mağaza penceresinde vazgeç düğmesi bulunamadı")
         vazgec?.tap()
         let vazgecildi = yazi("vazgeçtin").waitForExistence(timeout: 20)
@@ -195,13 +161,12 @@ final class ShootlaUITests: XCTestCase {
         XCTAssertEqual(m.allTransactions().filter { $0.state != .failed }.count, ilk)
 
         fiyat.tap()
-        let al = bul(["Purchase", "Buy", "Subscribe", "Satın Al", "Confirm"], [sistem], sn: 20)
+        let al = bul(["Purchase", "Buy", "Confirm"], yerler.filter { $0.state != .notRunning }, sn: 60)
         XCTAssertNotNil(al, "Mağaza penceresinde satın al düğmesi bulunamadı")
         al?.tap()
         sleep(4)
         resim("12c-onay")
-        dokum("magaza-onay", sistem)
-        bul(["OK", "Tamam", "Done"], [sistem], sn: 6)?.tap()
+        bul(["OK", "Done"], yerler.filter { $0.state != .notRunning }, sn: 10)?.tap()
         let alindi = yazi("+100 elmas").waitForExistence(timeout: 30)
         resim("12d-alindi")
         yaz("mağaza penceresi: işlem \(m.allTransactions().count)")

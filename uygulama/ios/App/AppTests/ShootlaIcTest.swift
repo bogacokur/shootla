@@ -230,6 +230,38 @@ final class ShootlaIcTest: XCTestCase {
         XCTAssertEqual(uygun, "evet", "Onaydan önce reklam yüklenmiş")
     }
 
+    // MARK: - Kayıt: üçü ayrı ayrı koşar, aralarında uygulama kapanır; üçüncüden önce uygulama silinip yeniden kurulur
+
+    private static let iz = 512
+
+    func testKayit1Yaz() async throws {
+        let n = try await elmas()
+        try await js("(await import('/forma-kayit.js')).F.elmasEkle(\(Self.iz - n)); return '';")
+        let indi = try await js("return String(await (await import('/depo.js')).bosalt());")
+        try await bildir("yazılan kayıt", "return (await import('/depo.js')).depoDurum();")
+        XCTAssertEqual(indi, "true", "Kayıt kalıcı depoya inmedi")
+    }
+
+    /// Yeniden açılınca durur. Sayfanın kendi deposu silinse de (iOS yer açarken silebilir) telefonun deposundan gelir
+    func testKayit2Durur() async throws {
+        let n = try await elmas()
+        try await bildir("yeniden açılınca", "return (await import('/depo.js')).depoDurum();")
+        XCTAssertEqual(n, Self.iz)
+        try await js("setTimeout(() => { localStorage.clear(); location.reload(); }, 50); return '';")
+        try await Task.sleep(nanoseconds: 3_000_000_000)
+        try await hazirBekle()
+        let m = try await elmas()
+        try await bildir("sayfa deposu silinince", "return (await import('/depo.js')).depoDurum();")
+        XCTAssertEqual(m, Self.iz)
+    }
+
+    func testKayit3SilipKurunca() async throws {
+        let n = try await elmas()
+        try await bildir("silip kurunca", "return (await import('/depo.js')).depoDurum();")
+        yaz("silip kurunca elmas: \(n)")
+        XCTAssertEqual(n, Self.iz, "Kayıt Anahtar Zinciri'nden dönmedi")
+    }
+
     // MARK: - Reklam, uçtan uca (Google'ın deneme kimliği). Ayrı işte koşar
 
     private func pencereler() -> [UIWindow] {
