@@ -491,6 +491,7 @@ addEventListener('keydown', e => {
   else if (G.durdu) { if (bas || kac) devam(); } else if (kac) dur(); else if (e.key == ' ') superBas();
 });
 addEventListener('resize', boyut); addEventListener('orientationchange', () => setTimeout(boyut, 250));
+if (YEREL) new ResizeObserver(() => { if (G.hal == 'ev') evOlc(); }).observe(A.$('evOrta'));      // iPhone çevrilince sayfa düzeni resize haberinden sonra oturabiliyor: ana sayfa kamerası son yere göre kurulsun
 const kapanis = () => { if (G.hal == 'oyun' || G.hal == 'hazir') { kaydetOyun(); if (anaOyun()) Rk.araKayit(rankG()); } yaz(); };   // telefon sayfayı kapatsa da rekor kalsın
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.hal == 'oyun') dur(); sesDurdur(); kapanis(); } else { son = 0; } }); addEventListener('pagehide', kapanis);
 

@@ -162,12 +162,17 @@ final class ShootlaIcTest: XCTestCase {
         try await js("document.getElementById('durEv').click(); return '';")
         try await hazirBekle()
 
-        // yan çevirme
+        // yan çevirme. Sayfaya boy haberinin hangi ölçülerle geldiği de yazılır
+        try await js("""
+        window.donme = []; const y = ad => { const r = document.getElementById('evOrta').getBoundingClientRect(); window.donme.push([ad, Math.round(performance.now() % 1e6), innerWidth, innerHeight, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(' ')); };
+        for (const o of ['resize', 'orientationchange']) addEventListener(o, () => { y(o); setTimeout(() => y(o + '+250'), 250); }); new ResizeObserver(() => y('düzen')).observe(document.getElementById('evOrta')); return '';
+        """)
         for (yon, ad) in [(UIInterfaceOrientationMask.landscapeRight, "6-yatay"), (.portrait, "7-dikey")] {
             sayfa.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: yon))
             let dondu = try await bekle(20, yon == .portrait ? "innerHeight > innerWidth" : "innerWidth > innerHeight")
             try await Task.sleep(nanoseconds: 3_000_000_000)
             resim(ad)
+            try await bildir(ad, "const d = window.donme; window.donme = []; return d;")
             XCTAssertTrue(dondu, "\(ad): sayfa dönmedi")
         }
         try await js("document.getElementById('bDukkan').click(); return '';")
