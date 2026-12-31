@@ -104,7 +104,8 @@ const soruVar = () => !!P && !soruldu && !acik && d.mac >= 1 && (formGerek() || 
 const attBak = async () => { if (ORTAM == 'ios') try { att = (await P.trackingAuthorizationStatus())?.status || ''; } catch { att = ''; } };
 function basla() {
   if (basladi || !istekVar()) return;
-  basladi = sureli(P.initialize({initializeForTesting: !GERCEK, testingDevices: [], tagForChildDirectedTreatment: false, tagForUnderAgeOfConsent: false, maxAdContentRating: 'General'}), 15).catch(() => {}); yukleHepsi();
+  // üst sınır T (genç). Asıl ayar AdMob panelinde: oradan daha da düşürülebilir, güncelleme gerekmez
+  basladi = sureli(P.initialize({initializeForTesting: !GERCEK, testingDevices: [], tagForChildDirectedTreatment: false, tagForUnderAgeOfConsent: false, maxAdContentRating: 'Teen'}), 15).catch(() => {}); yukleHepsi();
 }
 const izinBak = () => bakan ||= (async () => {
   bakildi = Date.now(); try { izin = await sureli(P.requestConsentInfo({tagForUnderAgeOfConsent: false}), 20); d.istek = !!izin.canRequestAds; yaz(); } catch {}
