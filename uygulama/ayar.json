@@ -5,8 +5,8 @@
   "surum": "1.0.0",
   "yapi": 1,
   "meydan": "https://shootlagame.github.io/",
-  "gizlilik": "",
-  "destek": "",
+  "gizlilik": "https://shootlagame.github.io/gizlilik.html",
+  "destek": "https://shootlagame.github.io/destek.html",
   "sayac": "",
   "urun": {
     "elmas.kucuk": "elmas.kucuk",
