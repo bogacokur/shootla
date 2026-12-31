@@ -1,7 +1,7 @@
 /* node uygulama/ios-ayar.js            ayar.json'daki kimlik, ad, sürüm, reklam kimliği, SKAdNetwork listesi ve simgeyi Xcode projesine yazar
    node uygulama/ios-ayar.js --denetle  cap sync'ten sonra: projede eksik ya da tutarsız bir şey varsa durur (--yayin: deneme kimliği ve eksik simge de durdurur) */
 const fs = require('fs'), path = require('path'), plist = require('plist');
-const APP = path.join(__dirname, 'ios/App'), A = JSON.parse(fs.readFileSync(path.join(__dirname, 'ayar.json'), 'utf8')), SKA = JSON.parse(fs.readFileSync(path.join(__dirname, 'skadnetwork.json'), 'utf8')).liste;
+const APP = path.join(__dirname, 'ios/App'), A = require('./ayar-oku.js')(), SKA = JSON.parse(fs.readFileSync(path.join(__dirname, 'skadnetwork.json'), 'utf8')).liste;
 const PBX = path.join(APP, 'App.xcodeproj/project.pbxproj'), INFO = path.join(APP, 'App/Info.plist'), SIMGE = path.join(APP, 'App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'), KAYNAK = path.join(__dirname, 'magaza/simge-1024.png');
 const hata = [], uyari = [], YAYINDA = process.argv.includes('--yayin'), oku = f => fs.readFileSync(f, 'utf8');
 /** Mağaza simgesi: 1024x1024, saydamlık yok */

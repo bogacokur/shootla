@@ -3,7 +3,7 @@
      Uzak dosya, eksik dosya ya da değişmemiş bayrak bulursa durur. --yayin: ayrıca deneme reklam kimliği ve boş gizlilik/destek adresi kabul etmez */
 const fs = require('fs'), path = require('path');
 const KOK = path.join(__dirname, '..'), HEDEF = path.join(__dirname, 'www'), GECICI = HEDEF + '.yeni', YAYINDA = process.argv.includes('--yayin');
-const A = JSON.parse(fs.readFileSync(path.join(__dirname, 'ayar.json'), 'utf8')), dur = m => { fs.rmSync(GECICI, {recursive: true, force: true}); console.error('PAKET DURDU: ' + m); process.exit(1); };
+const A = require('./ayar-oku.js')(), dur = m => { fs.rmSync(GECICI, {recursive: true, force: true}); console.error('PAKET DURDU: ' + m); process.exit(1); };
 const oku = f => fs.readFileSync(path.join(KOK, f), 'utf8');
 
 /* ---------- ayarlar ---------- */

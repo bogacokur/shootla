@@ -15,7 +15,7 @@
     "reklamsiz": "reklamsiz"
   },
   "reklam": {
-    "_": "Bunlar Google'in herkese acik TEST kimlikleri. Magazaya giden surumde kendi AdMob kimliklerin yazilir",
+    "_": "Bunlar Google'in herkese acik TEST kimlikleri. Kendi kimliklerimiz asagida, reklamYayin icinde",
     "ios": {
       "uygulama": "ca-app-pub-3940256099942544~1458002511",
       "gecis": "ca-app-pub-3940256099942544/4411468910",
@@ -25,6 +25,14 @@
       "uygulama": "ca-app-pub-3940256099942544~3347511713",
       "gecis": "ca-app-pub-3940256099942544/1033173712",
       "odullu": "ca-app-pub-3940256099942544/5224354917"
+    }
+  },
+  "reklamYayin": {
+    "_": "Kendi AdMob kimliklerimiz (gizli degil). Yalniz magaza surumunde, paket.js --yayin ile kullanilir",
+    "ios": {
+      "uygulama": "ca-app-pub-6410112340108864~3533347324",
+      "gecis": "ca-app-pub-6410112340108864/7089448959",
+      "odullu": "ca-app-pub-6410112340108864/7726432729"
     }
   }
 }

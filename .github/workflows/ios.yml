@@ -210,7 +210,7 @@ jobs:
           # mağazaya gidecek sürüm: gizlilik ve destek sayfasında doldurulmamış yer kalmasın
           if [ "$DENEME_REKLAM" != true ]; then node sayfalar/denetle.js || { echo "::error::Gizlilik ya da destek sayfasında eksik var (yukarıdaki liste)"; exit 1; }; fi
           if [ "$DENEME_REKLAM" = true ]; then EK=; else EK=--yayin; fi
-          node admob-ayikla.js && node paket.js $EK && node ios-ayar.js && npx cap sync ios && node ios-ayar.js --denetle $EK
+          node admob-ayikla.js && node paket.js $EK && node ios-ayar.js $EK && npx cap sync ios && node ios-ayar.js --denetle $EK
       - name: Anahtarı geçici klasöre koy
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}
