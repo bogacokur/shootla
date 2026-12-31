@@ -530,7 +530,7 @@ window.Zm_ = () => Zm.tamMi(); window.Zg_ = () => { const v = hiz(G.cek); return
 window.oyun = {C, pota2, ders, efekt, Mac, form, A, kipBasla, oyna, Rk, RE, Z, M, meydanBasla, G, D, K, pota, toplar, sav, hedef, KARAKTERLER, SAHALAR, get ben() { return ben; }, get saha() { return saha; }, get stat() { return S; }, olcum, umutVar, oduller, at, basla, ilerlet, ciz, yerles, hiz, superBas, dur, devam, evGit, karKur, karGez, sahaKur, sahaSec, evOlc, savEkle, yaz, R, scene};
 A.$('bekle').classList.add('git'); setTimeout(() => A.$('bekle').remove(), 260); requestAnimationFrame(dongu); M.gelenBak();
 gunluk = gunlukKur({give: gunlukVer, owns: id => F.gercek(...id.split('.')), known: id => { const [t, k] = id.split('.'); return !!TURLER[t]?.[k]; }, resim: gunlukResim,
-  evde: () => G.hal == 'ev' && !A.panelAcik() && !ders.rehberAcik && !form.soy.acik && !M.acik() && !Mac.U.secAcik && !Satis.satisAcik() && !G.reklam, kendiAc: () => K.oyun > 0 && ozellik('hediye'), alindi: () => { Rk.say('gunluk', gunluk.durum().n); A.evCiz(evId); },
+  evde: () => G.hal == 'ev' && !A.panelAcik() && !ders.rehberAcik && !form.soy.acik && !M.acik() && !Mac.U.secAcik && !Satis.satisAcik() && !Reklam.soruAcik() && !G.reklam, kendiAc: () => K.oyun > 0 && ozellik('hediye'), alindi: () => { Rk.say('gunluk', gunluk.durum().n); A.evCiz(evId); },
   ses: a => { if (a == 'al' || a == 'buyuk') { (a == 'al' ? ses.gorev : ses.ac)(); titre(a == 'al' ? 25 : [30, 40, 60]); } else if (a == 'kapat') ses.dugme(); }});
 window.oyun.gunluk = gunluk;
 /* uygulamada: perde inince ya da arama gelince de dur; geri tuşu Escape gibi davranır, ana sayfada uygulamayı küçültür */

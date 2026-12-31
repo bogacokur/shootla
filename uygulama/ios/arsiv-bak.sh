@@ -13,8 +13,8 @@ echo "== Info.plist"; plutil -convert json -o - "$A/Info.plist" | node -e 'const
 [ "$(al ITSAppUsesNonExemptEncryption)" = false ] || dur "şifreleme beyanı yok"
 [ "$(al SKIncludeConsumableInAppPurchaseHistory)" = true ] || dur "satın alma geçmişi anahtarı yok"
 [ "$(al UIDeviceFamily:0)" = 1 ] && [ -z "$(al UIDeviceFamily:1)" ] || dur "yalnız iPhone değil"
-[ -n "$(al NSUserTrackingUsageDescription)" ] || dur "izleme izni açıklaması yok"
-for d in en tr de es fr pt; do [ -s "$A/$d.lproj/InfoPlist.strings" ] || dur "$d InfoPlist.strings yok"; done
+[[ "$(al NSUserTrackingUsageDescription)" = *Google* ]] || dur "izleme izni açıklaması yok ya da eski"
+for d in en tr de es fr pt; do [[ "$(/usr/libexec/PlistBuddy -c "Print :NSUserTrackingUsageDescription" "$A/$d.lproj/InfoPlist.strings" 2>/dev/null || true)" = *Google* ]] || dur "$d izleme izni açıklaması yok ya da eski"; done
 echo "== mimari"; lipo -archs "$A/App"; [ "$(lipo -archs "$A/App")" = arm64 ] || dur "mimari arm64 değil"
 echo "== gizlilik dosyaları"; [ -f "$A/PrivacyInfo.xcprivacy" ] || dur "uygulamanın gizlilik dosyası yok"
 find "$A" -name '*.xcprivacy' | sort | while read -r f; do echo "${f#"$A"/}"; plutil -lint -s "$f"; plutil -convert json -o - "$f" | cut -c1-700; echo; done

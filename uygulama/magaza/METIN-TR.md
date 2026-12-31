@@ -26,7 +26,7 @@ Geri çek, nişan al, bırak! Her basket sana süre kazandırır. Çılgın kura
 basket,pota,şut,top,maç,spor,atış,blok,sayı,nişan,rekor,internetsiz,çevrimdışı,hızlı
 ```
 
-## Description: 1512/4000
+## Description: 1584/4000
 
 ```text
 24 saniyen var. Topu geri çek, nişan al, bırak. Her basket süreyi uzatır, pota yer değiştirir, savunmacılar gelir. Bir tur daha?
@@ -42,7 +42,7 @@ DOKUZ KARAKTER
 Kaptan, Kule, Fırtına, Keskin, Nine, Robo, Dino, Zuzu ve Maske. Her birinin bir güçlü yanı, bir zayıf yanı ve kendi süper gücü var. Karakterler oynayarak kazandığın yıldızlarla açılır.
 
 SAHANI VE TARZINI SEÇ
-• Sokaktan plaja, çatıdan Kapadokya'ya, karlı parktan Ay'a yedi saha.
+• Sokaktan plaja, çatıdan Kapadokya'ya, karlı parktan Ay'a yedi saha. Bazı sahalar elmasla açılır; elmas oyunda kazanılır ya da satın alınır.
 • Forma, numara, desen, top, iz, file ve kutlama: hepsi senin seçimin.
 
 ARKADAŞINA MEYDAN OKU
@@ -71,4 +71,4 @@ Shootla'nın ilk sürümü. İyi oyunlar!
 | elmas.kucuk | 100 Elmas | Dükkanda görünüş ve saha açmak için. |
 | elmas.orta | 300 Elmas | Dükkanda görünüş ve saha açmak için. |
 | elmas.buyuk | 800 Elmas | Dükkanda görünüş ve saha açmak için. |
-| reklamsiz | Reklamları Kaldır | Maç sonu reklamı kalkar, ödüllü reklam kalır. |
+| reklamsiz (1.1 ile, şimdi oluşturma) | Reklamları Kaldır | Maç sonu reklamı kalkar, ödüllü reklam kalır. |

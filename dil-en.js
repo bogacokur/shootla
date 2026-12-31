@@ -63,9 +63,16 @@ export default {
     dil: 'Language', // small heading over the language buttons. max 16
     gizlilik: 'Privacy', // small text button in the phone app: opens the privacy policy. max 15
     destek: 'Support', // small text button: opens the support page. max 9
+    reklamBildir: 'Report an ad', // small text button: opens the support page where an ad is reported. max 18
     lisans: 'Licenses', // small text button and panel title: open source licenses. max 10
     sayacAcik: 'Anonymous stats: on', // button in the phone app: a daily total without any name or id is sent. max 28
     sayacKapali: 'Anonymous stats: off', // same button when switched off. max 28
+  },
+  sayac: { // phone app only: asks if a daily anonymous count may be sent. Nothing is counted before Yes
+    sor: 'Will you help us make the game better?', // title of a small question panel, shown once. max 44
+    ne: 'If you say yes, match and ad counts that don’t say who you are get sent once a day. You can change this in Settings.', // max 140
+    evet: 'Yes', // one of two equal buttons. max 8
+    hayir: 'No', // the other one. max 8
   },
   olcum: { // trial version only: the player reads and sends a short report
     dugme: 'Send my results', // max 26
@@ -540,6 +547,7 @@ export default {
     yedekEvet: 'Use backup', // button. max 14
     yedekHayir: 'Keep this one', // button. max 14
     zatenVar: 'This purchase was already added.', // the store returned an old purchase again. max 60
+    iade: 'Gems are added right away. Refunds are handled by the store.', // small print under the buttons. max 76
   },
   reklam: { // ads, only in the phone app
     sureBitti: 'Time’s up', // card title. max 18

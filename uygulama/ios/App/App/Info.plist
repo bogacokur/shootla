@@ -27,7 +27,7 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSUserTrackingUsageDescription</key>
-		<string>If you allow it, you see ads that suit you better. If you don’t, the game works exactly the same.</string>
+		<string>If you allow it, Google uses your advertising identifier to show ads that suit you better. If you don’t, the game works exactly the same.</string>
 		<key>SKAdNetworkItems</key>
 		<array>
 			<dict>

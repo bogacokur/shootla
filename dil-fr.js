@@ -57,9 +57,16 @@ export default {
     dil: 'Langue',
     gizlilik: 'Confidentialité',
     destek: 'Aide',
+    reklamBildir: 'Signaler une pub',
     lisans: 'Licences',
     sayacAcik: 'Stats anonymes : oui',
     sayacKapali: 'Stats anonymes : non',
+  },
+  sayac: {
+    sor: 'Tu nous aides à améliorer le jeu ?',
+    ne: 'Si oui, des chiffres sur les matchs et les pubs, sans dire qui tu es, sont envoyés une fois par jour. Tu peux changer ça dans Réglages.',
+    evet: 'Oui',
+    hayir: 'Non',
   },
   olcum: {
     dugme: 'Envoyer mes résultats',
@@ -534,6 +541,7 @@ export default {
     yedekEvet: 'La reprendre',
     yedekHayir: 'Garder ici',
     zatenVar: 'Cet achat était déjà ajouté.',
+    iade: 'Les gemmes arrivent tout de suite. La boutique gère les remboursements.',
   },
   reklam: {
     sureBitti: 'Temps écoulé',

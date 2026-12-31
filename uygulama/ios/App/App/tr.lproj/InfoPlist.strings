@@ -1,2 +1,2 @@
 /* Izleme izni penceresindeki aciklama */
-"NSUserTrackingUsageDescription" = "İzin verirsen sana daha uygun reklamlar gösterilir. Vermezsen oyun aynı şekilde çalışır.";
+"NSUserTrackingUsageDescription" = "Kabul edersen Google, reklam kimliğini sana daha uygun reklamlar göstermek için kullanır. Etmezsen oyun aynı şekilde çalışır.";

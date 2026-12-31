@@ -46,7 +46,7 @@ Bunlar yalnız bu ekrana girilir. Dosyaya, sohbete ya da e-postaya yazılmaz. Gi
 Depo > **Actions** > **iOS** > **Run workflow** > "Use workflow from" kutusunda **uygulama** > "magaza" seç > Run. 15-30 dakika sürer. Bitince sürüm App Store Connect > TestFlight sayfasına düşer; iPhone'una TestFlight ile kurup denersin.
 
 - İlk denemede henüz AdMob kimliklerin yoksa "Google deneme reklamlarıyla da yükle" kutusunu işaretle. **Bu sürümü mağazaya gönderme**, yalnız TestFlight içindir.
-- Mağazaya gidecek sürümde kutu boş kalır. O zaman iş akışı AdMob kimliğini, gizlilik ve destek adresini, bu sayfalarda boş yer kalıp kalmadığını, simgeyi denetler; eksik varsa durur ve ne eksik yazar.
+- Mağazaya gidecek sürümde kutu boş kalır. O zaman iş akışı AdMob kimliğini, gizlilik ve destek adresini, sayfalarda boş yer kalıp kalmadığını, gizlilik sayfasının günlük sayaç ayarıyla uyuşup uyuşmadığını, simgeyi denetler; eksik varsa durur ve ne eksik yazar.
 - Yapı numarası her çalıştırmada kendiliğinden artar. Sürüm numarası (1.0.0) `uygulama/ayar.json` içindedir.
 - Yüklemek göndermek değildir: incelemeye gönderme düğmesine App Store Connect'te sen basarsın.
 

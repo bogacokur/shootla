@@ -44,9 +44,12 @@ jobs:
           # bu makinede ekran kartı yok, küçük ekran denemeleri üç kat hafifletir
           - {bolum: magaza, ios: '26.2', cihaz: iPhone 16e}
           - {bolum: reklam, ios: '26.2', cihaz: iPhone 16e}
+          # iPhone uygulaması iPad'de uyumluluk kipinde: Apple çoğu zaman böyle inceler
+          - {bolum: ipad, ios: '', cihaz: '', aile: iPad}
     env:
       IOS: ${{ matrix.ios }}
       CIHAZ: ${{ matrix.cihaz }}
+      AILE: ${{ matrix.aile || 'iPhone' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -58,11 +61,13 @@ jobs:
       - name: Simülatör seç
         run: |
           xcodebuild -version
-          SIM=$(xcrun simctl list devices available -j | node -e '
+          # sec <aile>: o ailenin en yeni sürümlü simülatörü. DERLE her zaman iPhone'dur: uygulama yalnız iPhone içindir, aynı derleme iPad'e de kurulur
+          sec() { xcrun simctl list devices available -j | AILE="$1" node -e '
             const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices, L = [];
-            for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (/^iPhone/.test(c.name)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
-            const C = process.env.CIHAZ, W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || (C && b[1].startsWith(C)) - (C && a[1].startsWith(C)) || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);')
-          echo "SIM=$SIM" >> "$GITHUB_ENV"
+            for (const [r, a] of Object.entries(d)) { const m = /iOS-(\d+)-(\d+)/.exec(r); if (m) for (const c of a) if (c.name.startsWith(process.env.AILE)) L.push([+m[1] * 100 + +m[2], c.name, c.udid]); }
+            const C = process.env.CIHAZ, W = (process.env.IOS || "0.0").split("."), w = +W[0] * 100 + +W[1]; L.sort((a, b) => (b[0] == w) - (a[0] == w) || b[0] - a[0] || (C && b[1].startsWith(C)) - (C && a[1].startsWith(C)) || a[1].localeCompare(b[1])); if (!L.length) process.exit(1); console.error([...new Set(L.map(x => x[0]))].join(" ")); console.error(L[0].join(" ")); console.log(L[0][2]);'; }
+          SIM=$(sec "$AILE"); DERLE=$(sec iPhone)
+          echo "SIM=$SIM" >> "$GITHUB_ENV"; echo "DERLE=$DERLE" >> "$GITHUB_ENV"
       - name: Google paketlerini indir
         working-directory: uygulama/ios/App
         # ağ bir an koparsa iş düşmesin: üç kez denenir
@@ -73,7 +78,7 @@ jobs:
         # "-" yerel imzadır, hesap istemez; Anahtar Zinciri simülatörde ancak imzalı uygulamada çalışır
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination "id=$SIM" \
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination "id=$DERLE" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/derle.txt" | xcbeautify --renderer github-actions
       - name: Simülatörü aç
@@ -116,6 +121,23 @@ jobs:
           sqlite3 "$T" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceUserTracking', '$K', 0, 2, 2, 1, 0);" || echo "::warning::izleme izni önceden verilemedi"
           xcrun simctl spawn "$SIM" launchctl kickstart -k system/com.apple.tccd || true
           uygulama/ios/dene.sh reklam -only-testing:AppTests/ShootlaIcTest/testReklamUctanUca
+      - name: iPad'de kurulur, açılır, ayakta kalır
+        if: matrix.bolum == 'ipad'
+        run: |
+          K=$(node -p 'require("./uygulama/ayar.json").kimlik'); H="$RUNNER_TEMP/resim"; mkdir -p "$H"
+          xcrun simctl install "$SIM" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          # yeni açılmış simülatör ilk açma isteğini geri çevirebilir: üç kez denenir
+          P=; for i in 1 2 3; do if C=$(xcrun simctl launch "$SIM" "$K"); then P=${C##*: }; break; fi; echo "açılmadı, $i. deneme"; sleep 20; done
+          [[ "$P" =~ ^[0-9]+$ ]] || { echo "::error::Uygulama iPad'de açılmadı"; exit 1; }
+          for i in $(seq 9); do sleep 10; kill -0 "$P" 2>/dev/null || { echo "::error::Uygulama iPad'de $((i * 10)) saniye içinde kapandı"; exit 1; }; done
+          echo "90 saniye sonra hala açık (işlem $P)"
+          xcrun simctl io "$SIM" screenshot "$H/ipad-acilis.png" || echo "::warning::iPad ekran görüntüsü alınamadı"
+      - name: iPad'de köprü, ekranlar, oyun (uygulamanın içinden; kalırsa iş düşmez, çökerse sonraki adım düşürür)
+        if: matrix.bolum == 'ipad'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          S=0; for t in test1Kopru testEkranlar; do uygulama/ios/dene.sh "ipad-$t" "-only-testing:AppTests/ShootlaIcTest/$t" || { echo "::warning::iPad: $t kaldı"; S=1; }; done; exit $S
       - name: Çökme ve sayfa hatası var mı
         if: '!cancelled()'
         run: |

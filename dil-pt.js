@@ -58,9 +58,16 @@ export default {
     dil: 'Idioma',
     gizlilik: 'Privacidade',
     destek: 'Ajuda',
+    reklamBildir: 'Denunciar anúncio',
     lisans: 'Licenças',
     sayacAcik: 'Dados anônimos: sim',
     sayacKapali: 'Dados anônimos: não',
+  },
+  sayac: {
+    sor: 'Você nos ajuda a melhorar o jogo?',
+    ne: 'Se disser sim, uma vez por dia são enviados números de partidas e anúncios que não dizem quem você é. Dá para mudar em Ajustes.',
+    evet: 'Sim',
+    hayir: 'Não',
   },
   olcum: {
     dugme: 'Enviar meus dados',
@@ -535,6 +542,7 @@ export default {
     yedekEvet: 'Usar backup',
     yedekHayir: 'Ficar aqui',
     zatenVar: 'Esta compra já tinha entrado.',
+    iade: 'As gemas entram na hora. Reembolsos são feitos pela loja.',
   },
   reklam: {
     sureBitti: 'Acabou o tempo',

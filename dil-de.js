@@ -58,9 +58,16 @@ export default {
     dil: 'Sprache',
     gizlilik: 'Datenschutz',
     destek: 'Hilfe',
+    reklamBildir: 'Werbung melden',
     lisans: 'Lizenzen',
     sayacAcik: 'Anonyme Statistik: an',
     sayacKapali: 'Anonyme Statistik: aus',
+  },
+  sayac: {
+    sor: 'Hilfst du uns, das Spiel besser zu machen?',
+    ne: 'Wenn ja, werden einmal am Tag Zahlen zu Spielen und Werbung gesendet, ohne zu sagen, wer du bist. Änderbar in den Einstellungen.',
+    evet: 'Ja',
+    hayir: 'Nein',
   },
   olcum: {
     dugme: 'Ergebnis senden',
@@ -535,6 +542,7 @@ export default {
     yedekEvet: 'Backup nehmen',
     yedekHayir: 'Hier bleiben',
     zatenVar: 'Dieser Kauf war schon da.',
+    iade: 'Juwelen kommen sofort an. Um Erstattungen kümmert sich der Store.',
   },
   reklam: {
     sureBitti: 'Zeit ist um',

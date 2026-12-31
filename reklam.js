@@ -36,8 +36,8 @@ export const elmasGun = (e, gun) => Date.parse(e.gun) - Date.parse(gun) > 2 * 86
 export const elmasIsle = (e, gun) => gun > e.gun ? {gun, n: 1} : {gun: e.gun, n: e.n + 1};
 /** +10 sn yalnız ana kipte, oyun başına bir kez */
 export const teklifOlur = ({tur, serbest, cilgin, oldu}) => tur == 'oyun' && !serbest && !cilgin && !oldu;
-/** Kişiye özel reklam ancak hem izleme izni hem gizlilik onayı tamamsa. Avrupa'da ayrıntıyı (TCF) Google'ın kendisi okur */
-export const npaMi = (att, izin, ortam = 'ios') => !((ortam != 'ios' || att == 'authorized') && ['OBTAINED', 'NOT_REQUIRED'].includes(izin?.status));
+/** iPhone'da kişiye özel reklam ancak hem izleme izni hem gizlilik onayı tamamsa; Android'de izleme izni yoktur, yalnız onay formunda alınmış izinle (OBTAINED). Avrupa'da ayrıntıyı (TCF) Google'ın kendisi okur */
+export const npaMi = (att, izin, ortam = 'ios') => !(ortam == 'ios' ? att == 'authorized' && ['OBTAINED', 'NOT_REQUIRED'].includes(izin?.status) : izin?.status == 'OBTAINED');
 
 /* ---------- AdMob ---------- */
 const GOOGLE = {ios: {gecis: 'ca-app-pub-3940256099942544/4411468910', odullu: 'ca-app-pub-3940256099942544/1712485313'}, android: {gecis: 'ca-app-pub-3940256099942544/1033173712', odullu: 'ca-app-pub-3940256099942544/5224354917'}};
@@ -47,7 +47,7 @@ const IS = {odullu: ['prepareRewardVideoAd', 'showRewardVideoAd'], gecis: ['prep
 const ACILMA = 6, EN_UZUN = 180;      // sn: reklam bu sürede görünmezse vazgeçilir; hiç kapanmazsa oyun serbest kalır
 const DEPO = 'sonsaniye-reklam', bekle = ms => new Promise(r => setTimeout(r, ms));
 const sureli = (s, sn) => { let z; return Promise.race([s, new Promise((_, r) => { z = setTimeout(() => r(Error('sure')), sn * 1000); })]).finally(() => clearTimeout(z)); };
-let d = topla(null), P = null, I = null, izin = null, att = '', basladi = null, acik = null, soruldu = false, bakan = null, bakildi = 0;
+let d = topla(null), P = null, I = null, izin = null, att = '', basladi = null, acik = null, soruldu = false, sorulanMac = -1, bakan = null, bakildi = 0;
 const hazir = {odullu: null, gecis: null}, yuk = {}, saat = {}, hata = {odullu: 0, gecis: 0}, dinleyen = [];
 const yaz = () => kaydet(DEPO, JSON.stringify(d)), haber = () => { for (const f of dinleyen) try { f(); } catch (e) { console.error(e); } };
 export const reklamDinle = f => { dinleyen.push(f); }, gercekVar = () => d.gercek;
@@ -113,13 +113,15 @@ const izinBak = () => bakan ||= (async () => {
 /** İnternet sonradan geldiyse izin durumu yeniden sorulur */
 const tazele = () => { if (!P) return; if (!izin && Date.now() - bakildi > 60e3) izinBak(); else yukleHepsi(); };
 function izinSor() {
-  if (!soruVar()) return Promise.resolve(); soruldu = true; const a = perde('izin'); gorundu(a);
+  if (!soruVar()) return Promise.resolve(); soruldu = true; sorulanMac = d.mac; const a = perde('izin'); gorundu(a);
   (async () => {
     if (formGerek()) { a.form = true; try { izin = {...izin, isConsentFormAvailable: false, ...await P.showConsentForm()}; d.istek = !!izin.canRequestAds; yaz(); } catch {} a.form = false; await bekle(500); }   // iki sistem ekranı üst üste açılmaz
     await attBak(); if (acik !== a) soruldu = formGerek(); else if (att == 'notDetermined' && istekVar()) { try { await P.requestTrackingAuthorization(); } catch {} await attBak(); }
     basla(); yukleHepsi();
   })().catch(e => console.error(e)).then(() => birak(a)); return a.soz;
 }
+/** Sayacın sorusu ekranda mı: günlük ödül onun üstüne açılmasın */
+export const soruAcik = Sayac.soruAcik;
 export const gizlilikVar = () => izin?.privacyOptionsRequirementStatus == 'REQUIRED';
 /** Ayarlardaki düğme: onay yeniden seçilir, eski seçimle yüklenmiş reklam atılır */
 export async function gizlilikAc() {
@@ -171,8 +173,8 @@ export function reklamKur(iste) {
   kart.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); karar?.(b.id == 'tekIzle'); } });
   const g = document.createElement('button'); g.id = 'ayarGizli'; g.className = 'ikinci'; g.hidden = true; g.textContent = t('reklam.gizlilik'); document.getElementById('ayarNasil').parentElement.before(g); g.addEventListener('click', () => { g.blur(); gizlilikAc(); }); reklamDinle(() => { g.hidden = !gizlilikVar(); });
   let bolge = '';      // sayaç yollamadan önce bölgeyi yeniden sorar (yolculuk). Reklamın kendi izin akışına dokunmaz
-  Sayac.sayacKur({sakin: () => !acik && I.sakin(), bolge: () => bolge || izin?.status || '', bolgeSor: async () => { const s = (await sureli(P.requestConsentInfo({tagForUnderAgeOfConsent: false}), 20))?.status || ''; bolge = s == 'NOT_REQUIRED' ? '' : s; return s; }});
-  dinle(); izinBak(); let sakin = 0; setInterval(() => { sakin = soruVar() && I.sakin() ? sakin + 1 : 0; if (sakin >= 2) { sakin = 0; izinSor(); } }, 1000);
+  Sayac.sayacKur({mac: () => d.mac, baskaSoru: () => soruVar() || d.mac <= sorulanMac, sakin: () => !acik && I.sakin(), bolge: () => bolge || izin?.status || '', bolgeSor: async () => { const s = (await sureli(P.requestConsentInfo({tagForUnderAgeOfConsent: false}), 20))?.status || ''; bolge = s == 'NOT_REQUIRED' ? '' : s; return s; }});
+  dinle(); izinBak(); let sakin = 0; setInterval(() => { sakin = soruVar() && I.sakin() && !Sayac.soruAcik() ? sakin + 1 : 0; if (sakin >= 2) { sakin = 0; izinSor(); } }, 1000);
   setInterval(tazele, 300e3); addEventListener('online', () => { bakildi = 0; hemen(); tazele(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) tazele(); });
 }
 /** Denemeler için */

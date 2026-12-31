@@ -5,7 +5,7 @@
              204 yazıldı   400 geçersiz   413 büyük   503 yazılmadığı kesin (telefon ertesi gün yeniden dener)   500 belirsiz (telefon yeniden denemez)
    GET /     şifre sorar, sonra sayıları gösterir. Şifre adreste görünmez; 30 günlük imzalı çerez kalır, şifre değişince geçersiz olur
 
-   TABLOLAR  gunler: oynanan gün x kaçıncı gün (kurulum günü = oynanan gün - kaçıncı gün; -1: kurulum günü bilinmiyor) -> oyuncu, maç, teklif, izlenen, maç sayısı dilimleri
+   TABLOLAR  gunler: oynanan gün x kaçıncı gün (kurulum günü = oynanan gün - kaçıncı gün; -1: kurulum günü bilinmiyor; kurulum günü, oyuncunun sayılmaya ilk evet dediği gündür) -> oyuncu, maç, teklif, izlenen, maç sayısı dilimleri
              surumler: oynanan gün x sürüm -> oyuncu        sinir: sunucu günü -> kabul edilen istek (kötüye kullanım sınırı) */
 export const ENCOK = {boy: 1000, gun: 5, mac: 100, eski: 15, istek: 20000, dakika: 600, surum: 20, kacinci: 3650};
 const ILK = '2026-12-01', GUN = 864e5, gunYaz = ms => new Date(ms).toISOString().slice(0, 10), ekle = (g, n) => gunYaz(Date.parse(g) + n * GUN);
@@ -78,7 +78,7 @@ const sayfa = (ic, durum = 200, ek = {}) => new Response(`<!DOCTYPE html><html l
 const giris = (not = '') => `<p>${not || 'Sayıları görmek için şifreni yaz.'}</p><form method="post" action="/giris"><input type="password" name="sifre" autocomplete="current-password" aria-label="Şifre" maxlength="200" required autofocus><button>Aç</button></form>`;
 function goster(s) {
   const kutu = (b, ad, alt) => `<div><b>${b}</b>${ad}<br><small>${alt}</small></div>`, enCok = Math.max(1, ...s.dilim);
-  return `<p class="n">Son 30 gün. Bir günün sayısı, oyuncu oyunu sonraki bir gün açınca gelir; son birkaç gün hep eksik görünür.</p>
+  return `<p class="n">Son 30 gün. Yalnız sayılmaya evet diyen oyuncular vardır; ilk gün, evet dedikleri gündür. Bir günün sayısı, oyuncu oyunu sonraki bir gün açınca gelir; son birkaç gün hep eksik görünür.</p>
 <div class="k">${kutu(s.oyuncu ? kes(s.mac / s.oyuncu) : '-', 'Kişi başına maç', 'oynadığı bir günde')}${kutu(oran(s.izlenen, s.teklif), '10 saniye reklamı izleme', `${binlik(s.teklif)} teklifte ${binlik(s.izlenen)}`)}</div>
 <p class="n"><b>Dikkat:</b> her oyuncunun oynadığı son gün buraya hiç ulaşmaz. Bu yüzden oyuncu ve yeni oyuncu sayıları gerçekte daha yüksektir. Ertesi gün ve 7. gün dönüş oranı aynı nedenle yanlış çıkar, gerçekten yüksek de düşük de olabilir; o yüzden gösterilmiyor.</p>
 <h2>Bir günde kaç maç?</h2><table>${DILIM.map(([a, b], i) => `<tr><td>${a == b ? a : i == 5 ? a + ' ve üstü' : a + '-' + b} maç</td><td class="c"><i style="width:${Math.round(100 * s.dilim[i] / enCok)}%"></i></td><td>${oran(s.dilim[i], s.oyuncu)}</td></tr>`).join('')}</table>

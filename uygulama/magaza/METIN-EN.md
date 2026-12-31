@@ -26,7 +26,7 @@ Pull back, aim, let go! Every bucket buys you time. In Crazy rules the hoop flie
 hoop,shoot,shot,ball,sports,arcade,offline,casual,block,score,aim,bucket,duel,court,jersey,quick,fun
 ```
 
-## Description: 1418/4000
+## Description: 1474/4000
 
 ```text
 You have 24 seconds. Pull the ball back, aim, let go. Every bucket adds time, the hoop moves, defenders show up. One more round?
@@ -42,7 +42,7 @@ NINE CHARACTERS
 Each one has a strength, a weakness and a super power of their own. Unlock them with stars you earn by playing.
 
 YOUR COURT, YOUR STYLE
-• Seven courts: street, beach, rooftop, Cappadocia, funfair, snowy park and the Moon.
+• Seven courts: street, beach, rooftop, Cappadocia, funfair, snowy park and the Moon. Some courts unlock with gems, earned in play or bought.
 • Jersey, number, pattern, ball, trail, net and celebration: all up to you.
 
 CHALLENGE A FRIEND
@@ -71,4 +71,4 @@ The first release of Shootla. Have fun!
 | elmas.kucuk | 100 Gems | Unlock looks and courts in the shop. |
 | elmas.orta | 300 Gems | Unlock looks and courts in the shop. |
 | elmas.buyuk | 800 Gems | Unlock looks and courts in the shop. |
-| reklamsiz | Remove Ads | Removes ads after games. Rewarded ads stay. |
+| reklamsiz (with 1.1, do not create now) | Remove Ads | Removes ads after games. Rewarded ads stay. |

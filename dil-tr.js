@@ -56,9 +56,16 @@ export default {
     dil: 'Dil',
     gizlilik: 'Gizlilik',
     destek: 'Destek',
+    reklamBildir: 'Reklam bildir',
     lisans: 'Lisanslar',
     sayacAcik: 'Anonim istatistik: açık',
     sayacKapali: 'Anonim istatistik: kapalı',
+  },
+  sayac: {
+    sor: 'Oyunu geliştirmemize yardım eder misin?',
+    ne: 'Evet dersen günde bir kez, kim olduğunu söylemeyen maç ve reklam sayıları gönderilir. Ayarlar’dan değiştirebilirsin.',
+    evet: 'Evet',
+    hayir: 'Hayır',
   },
   olcum: {
     dugme: 'Sonucumu gönder',
@@ -533,6 +540,7 @@ export default {
     yedekEvet: 'Yedeği getir',
     yedekHayir: 'Burada kal',
     zatenVar: 'Bu satın alma zaten eklenmişti.',
+    iade: 'Elmas hemen eklenir. Para iadesi için mağazaya başvurulur.',
   },
   reklam: {
     sureBitti: 'Süre bitti',
