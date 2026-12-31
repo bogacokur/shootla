@@ -168,6 +168,8 @@ export default {
   },
   son: {
     yeniRekor: '¡Nuevo récord!',
+    azKaldi: {one: 'A {n} punto de tu récord', other: 'A {n} puntos de tu récord'},
+    esit: '¡Igualaste tu récord!',
     ozet: {one: '{n} canasta, mejor racha {seri}', other: '{n} canastas, mejor racha {seri}'},
     girmedi: 'Esta vez no entró',
     ogut: 'Si arrastras más, el tiro llega más lejos. Los puntitos marcan por dónde irá.',

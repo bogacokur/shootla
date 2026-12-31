@@ -167,6 +167,8 @@ export default {
   },
   son: {
     yeniRekor: 'Novo recorde!',
+    azKaldi: {one: 'A {n} ponto do seu recorde', other: 'A {n} pontos do seu recorde'},
+    esit: 'Você igualou o recorde!',
     ozet: {one: '{n} cesta, maior sequência {seri}', other: '{n} cestas, maior sequência {seri}'},
     girmedi: 'Não caiu nenhuma',
     ogut: 'Puxe mais para mandar mais longe. Os pontinhos mostram o caminho da bola.',

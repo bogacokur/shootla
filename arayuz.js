@@ -161,6 +161,8 @@ export function sonAc(o) {
   const var_ = o.basket > 0; goster('sr', var_); goster('sy', var_); goster('sp', var_); goster('sAyr', var_);   // hiç basket yoksa sıfırları değil, işe yarar bir öğüdü göster
   goster('sKip', !!o.kip); if (o.kip) { $('sKip').className = 'k-' + o.kip; $('sKip').children[0].innerHTML = KIP_RESIM[o.kip]; $('sKip').children[1].textContent = KIPLER[o.kip]; }
   $('sp').textContent = o.puan; $('sr').textContent = o.yeni ? t('son.yeniRekor') : t('genel.rekor', {n: o.rekor}); $('sr').classList.toggle('yeni', !!o.yeni); $('sb').textContent = var_ ? t('son.ozet', {n: o.basket, seri: o.enSeri}) : t('son.girmedi'); $('sb').className = var_ ? '' : 'bos';
+  // rekora yaklaştıysa ne kadar kaldığı görünür; yarısına bile gelmediyse yüzüne vurulmaz
+  const az = $('sAz') && var_ && !o.yeni && o.rekor > 0 && o.puan >= o.rekor / 2, fark = o.rekor - o.puan; if ($('sAz')) goster('sAz', az); if (az) { $('sp').after($('sAz')); $('sAz').firstChild.textContent = fark > 0 ? t('son.azKaldi', {n: fark}) : t('son.esit'); $('sAz').querySelector('s').style.width = Math.min(100, o.puan / o.rekor * 100) + '%'; }
   $('sy').innerHTML = yil('+' + o.yildiz) + (o.elmas && ozellik('dukkan') ? `<span class="yil elm"><i>${IKON.elmas}</i><b>+${o.elmas}</b></span>` : '');
   const n = siradaki(), sh = $('sh'), kalan = n ? KARAKTERLER[n].fiyat - K.yildiz : 0;
   if (!var_) sh.textContent = t('son.ogut');

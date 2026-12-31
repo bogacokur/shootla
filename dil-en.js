@@ -172,6 +172,8 @@ export default {
   },
   son: {
     yeniRekor: 'New record!', // max 18
+    azKaldi: {one: '{n} point off your best', other: '{n} points off your best'}, // above a bar, only when at least half way there. max 32
+    esit: 'You matched your best!', // same bar, score equals the record. max 26
     ozet: {one: '{n} basket, longest streak {seri}', other: '{n} baskets, longest streak {seri}'}, // max 40
     girmedi: 'No luck this time', // no basket at all. max 20
     ogut: 'Pull further to shoot further. The dots show where the ball will go.', // max 90

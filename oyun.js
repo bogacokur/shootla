@@ -44,7 +44,7 @@ const YELPAZE = .1;                                 // Üçlü'de yan topların 
 /* ---------- durum ----------
    hal: 'ev' ana sayfa, 'mac' karşılaşma (mac.js yürütür), 'hazir' ilk atış bekleniyor (süre durur), 'oyun', 'bitti' */
 const G = {hal: 'ev', serbest: false, durdu: false, kalan: SURE, puan: 0, seri: 0, basket: 0, enSeri: 0, yildiz: 0, elmas: 0, havada: 0, sirt: false, sirtT: 0, top: null, bekle: 0, sars: 0, zaman: 0, cek: null, sonTik: 9, bitis: 0, duduk: false, sabit: false, hizli: false, oran: 0,
-  guc: 0, sup: '', supT: 0, supTop: 1, alev: false, uclu: false, grup: 0, yerT: 0, odul: null, odulS: 0, odulT: 0, borc: [], sakli: null, rekor0: K.rekor, umutsuz: 0, agir: 0};
+  guc: 0, sup: '', supT: 0, supTop: 1, alev: false, uclu: false, grup: 0, yerT: 0, odul: null, odulS: 0, odulT: 0, borc: [], sakli: null, rekor0: K.rekor, rekorOldu: false, umutsuz: 0, agir: 0};
 let ben, evId = K.kar, S = KARAKTERLER[K.kar].oyun; const sav = [];
 const hedef = {x: -4}, ekEv = {uz: 18, x: 0, y: 2}, ekHedef = {uz: 18, x: 0, y: 2}, EVBOY = {robo: 4, zuzu: 3.4};
 let ev = 1;                                          // kameranın ana sayfa payı
@@ -210,7 +210,9 @@ const olay = {
     else if (!G.serbest && !ikincil) { const E = C.acik ? EK_CILGIN : EK, n = C.acik ? C.no * 3 + C.sayac - 3 : G.basket, ek = (max(n > 36 ? .1 : E.en, E.ilk - n * E.dus) + (temizEk && n <= 36 ? E.temiz : 0) + saha.kural.basketEk) * S.sureKat * (C.acik && C.kural.ek || 1); G.kalan = min(KALAN_EN, G.kalan + ek); sureEki(ek); }
     if (t.tam) soz(`+${p}`, x - pota.yon * .5, y + 2, 'tam', yazi('oyun.mukemmel') + (tamSeri > 1 ? ' ×' + tamSeri : ''));
     else if (!sonS) soz(`+${p}`, x - pota.yon * .5, y + 2, temizEk && k == 1 ? 'temiz' : 'puan', sekti ? yazi('cilgin.sekti') : uzak ? yazi('oyun.uzaktan') : temizEk ? yazi('oyun.tertemiz') : '');
-    efekt.sayi(t, {x, y, seri: G.seri, kat: k, temiz: temizEk, uzak, son: sonS, renk: saha.renk.kutlama});
+    // eski rekor oyun sürerken geçildi: bir kez kutlanır. Son saniye basketinde ekran zaten dolu, köşede söylenir
+    const rekorAn = !G.rekorOldu && G.rekor0 > 0 && (rekorlu() || C.acik) && G.puan > G.rekor0; if (rekorAn) { G.rekorOldu = true; if (!G.hizli) { if (sonS) A.bildir(yazi('son.yeniRekor'), true); else { soz(yazi('son.yeniRekor'), 0, min(D.boy - D.taban - D.ust - 2.2, y + 2.6), 'son', `+${p}`); ses.ac(); titre([20, 40, 60]); } } }
+    efekt.sayi(t, {x, y, seri: G.seri, kat: k, temiz: temizEk, uzak, son: sonS || rekorAn, renk: saha.renk.kutlama});
     // süper dolar, seri uzadıkça daha hızlı
     if (!G.sup) { const e = G.guc; G.guc = min(1, G.guc + (.11 + .025 * min(G.seri, 6) + (t.tam ? .04 : 0)) * S.supHiz); if (e < 1 && G.guc == 1) { ses.dolu(); titre(15); } }
     if (anaOyun() && !ikincil) { K.toplam++; gorev('basket', G.basket); gorev('seri', G.seri); gorev('puan', G.puan); if (temiz) gorev('temiz', 1); if (uzak) gorev('uzak', 1); if (t.pano) gorev('pano', 1); if (sonS) gorev('son', 1); }
@@ -242,7 +244,7 @@ function basla(serbest = G.serbest) {
   if (G.hal == 'oyun' || G.hal == 'hazir') { kaydetOyun(); yaz(); if (anaOyun()) rankBirak(); }     // yarıda bırakılan oyunun rekoru da sayılır
   const evden = G.hal == 'ev'; A.notSil(); if (evden) { karKur(serbest ? evId : Z.kar || K.kar); A.evAc(false); A.panelKapat(); pota.gor = true; }
   if (Z.tur == 'cilgin' && !serbest) C.ac(); else C.kapat(ben);
-  G.sirt = false; if (evden && G.sirtT > 0) ben.donus = 0; G.sirtT = 0; ben.durus(null); Object.assign(G, {hal: 'hazir', borc: [], serbest, durdu: false, kalan: serbest ? SURE : SURE + saha.kural.sureEk, puan: 0, seri: 0, basket: 0, enSeri: 0, yildiz: 0, elmas: 0, havada: 0, sonTik: 9, duduk: false, cek: null, guc: 0, sup: '', supT: 0, alev: false, uclu: false, bekle: 0, sakli: null, rekor0: kipRekor(), umutsuz: 0, agir: 0}); potaDur(); oranTazele();
+  G.sirt = false; if (evden && G.sirtT > 0) ben.donus = 0; G.sirtT = 0; ben.durus(null); Object.assign(G, {hal: 'hazir', borc: [], serbest, durdu: false, kalan: serbest ? SURE : SURE + saha.kural.sureEk, puan: 0, seri: 0, basket: 0, enSeri: 0, yildiz: 0, elmas: 0, havada: 0, sonTik: 9, duduk: false, cek: null, guc: 0, sup: '', supT: 0, alev: false, uclu: false, bekle: 0, sakli: null, rekor0: kipRekor(), rekorOldu: false, umutsuz: 0, agir: 0}); potaDur(); oranTazele();
   efekt.temizle(); for (const t of toplar) { t.canli = t.elde = false; t.m.visible = false; } if (!sav.length) savEkle('mavi'); if (!serbest) gorevBasla(); kuralKur();
   Z.basla(); if (!serbest && !ortakMi(D)) Z.uygun = false; saha.ruzgarT = Z.ruzgar0; M.basladi(serbest);
   const rh = serbest ? 0 : Rk.oyunBasla({kar: ben.id, saha: saha.id, oran: D.oran, rankli: rekorlu(), benim: {kar: gercekAcik.kar(ben.id), saha: Z.cilgin || C.acik || gercekAcik.saha(saha.id)}});

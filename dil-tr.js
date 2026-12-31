@@ -165,6 +165,8 @@ export default {
   },
   son: {
     yeniRekor: 'Yeni rekor!',
+    azKaldi: 'Rekora {n} puan kaldı',
+    esit: 'Rekorunu yakaladın!',
     ozet: '{n} basket, en uzun seri {seri}',
     girmedi: 'Bu sefer girmedi',
     ogut: 'Daha uzun çekersen top daha uzağa gider. Noktalar topun yolunu gösterir.',

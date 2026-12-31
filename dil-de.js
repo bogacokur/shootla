@@ -167,6 +167,8 @@ export default {
   },
   son: {
     yeniRekor: 'Neuer Rekord!',
+    azKaldi: {one: 'Noch {n} Punkt bis zum Rekord', other: 'Noch {n} Punkte bis zum Rekord'},
+    esit: 'Rekord eingestellt!',
     ozet: {one: '{n} Korb, längste Serie {seri}', other: '{n} Körbe, längste Serie {seri}'},
     girmedi: 'Heute kein Glück',
     ogut: 'Je weiter du ziehst, desto weiter fliegt der Ball. Die gepunktete Linie zeigt die Bahn.',

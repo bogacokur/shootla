@@ -166,6 +166,8 @@ export default {
   },
   son: {
     yeniRekor: 'Nouveau record !',
+    azKaldi: {one: 'À {n} point de ton record', other: 'À {n} points de ton record'},
+    esit: 'Record égalé !',
     ozet: {one: '{n} panier, meilleure série {seri}', other: '{n} paniers, meilleure série {seri}'},
     girmedi: 'Rien n’est rentré',
     ogut: 'Plus tu recules ton doigt, plus ça part loin. Les pointillés montrent le trajet.',
